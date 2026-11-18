@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Backend settings: leave api-base empty when FastAPI serves this page; otherwise set it to the API address, e.g. https://api.example.com -->
+<meta name="ssep-api-base" content="https://YOUR-BACKEND-DOMAIN">
+<meta name="ssep-login-path" content="/api/auth/login">
+<meta name="ssep-register-path" content="/api/auth/register">
+<meta name="ssep-staff-roles-path" content="/api/staff-roles">
+<meta name="ssep-timetable-path" content="/api/timetable/analyze">
+<title>Smart School Event Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="sunx" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+<symbol id="monI" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="vac" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M9 20v1M15 20v1M5 12h14"/></symbol>
+<symbol id="upl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+</defs></svg>
+<div class="login" id="login" role="dialog" aria-modal="true" aria-labelledby="lgTitle">
+  <div class="lcard" id="lgCard">
+    <div class="brand"><div class="mark"><svg class="i"><use href="#cap"/></svg></div><span>Smart School<br>Event Planner</span></div>
+    <div><h1 id="lgTitle">Welcome back</h1><p>Log in with your school account to continue.</p></div>
+    <form id="lgForm" method="post" novalidate>
+      <label>Username<input name="username" id="lgUser" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>Password<span class="pw"><input name="password" id="lgPass" type="password" autocomplete="current-password" required><button type="button" id="lgShow" aria-controls="lgPass" aria-pressed="false">Show</button></span></label>
+      <div class="lmsg" id="lgMsg" role="alert" aria-live="assertive"></div>
+      <button class="btn pri" id="lgBtn">Log in</button>
+    </form>
+    <div class="proto" id="lgProto"><span>New staff member?</span><button type="button" class="link" id="showRegister">Create an account</button></div>
+    <form id="registerForm" method="post" hidden novalidate>
+      <h2>Request a staff account</h2>
+      <label>Full name<input name="full_name" id="regName" maxlength="150" autocomplete="name" required></label>
+      <label>Username<input name="username" id="regUser" maxlength="80" autocomplete="username" required></label>
+      <label>Role<select name="staff_role" id="regRole" required><option value="" disabled selected>Choose a role…</option></select></label>
+      <label>Password (at least 10 characters)<input name="password" id="regPass" type="password" minlength="10" autocomplete="new-password" required></label>
+      <div class="lmsg" id="regMsg" role="status" aria-live="polite"></div>
+      <button class="btn pri" id="regBtn">Submit account request</button>
+      <button type="button" class="link" id="backLogin">Back to login</button>
+    </form>
+    <p class="lnote"><svg class="i"><use href="#lock"/></svg><span>Your username and password are checked by the school server against the school database.</span></p>
+  </div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="cap" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></symbol>
+<symbol id="dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4"/></symbol>
+<symbol id="calI" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4"/></symbol>
+<symbol id="clipc" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+<symbol id="tbl" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+<symbol id="bld" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></symbol>
+<symbol id="msg" viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2zM18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+<symbol id="set" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+<symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+<symbol id="dn" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="rt" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="lt" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="ud" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="ne" viewBox="0 0 24 24"><path d="M7 7h10v10M7 17 17 7"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="clk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></symbol>
+<symbol id="clkc" viewBox="0 0 24 24"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5M16 2v4M8 2v4M3 10h5"/><circle cx="16" cy="16" r="6"/><path d="M16 14v2l1 1"/></symbol>
+<symbol id="cht" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><path d="M12 2v2M4.9 4.9l1.4 1.4M20 12h2M17.7 6.3l1.4-1.4"/><circle cx="10" cy="9" r="3"/><path d="M16 20a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.2A3.5 3.5 0 0 0 7 20z"/></symbol>
+</defs>
+</svg>
+
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="mark"><svg class="i"><use href="#cap"/></svg></div><span>Smart School<br>Event Planner</span></div>
+  <button class="school" aria-label="Switch school"><div>Greenwood High <svg class="i"><use href="#ud"/></svg></div><small>Indiranagar · Bengaluru</small></button>
+  <nav id="nav"></nav>
+  <div class="sfoot">
+    <div class="term"><b><svg class="i"><use href="#book"/></svg>Academic year 2026–27</b>Term 2 · November 2026</div>
+    <a class="help" href="#"><svg class="i" style="font-size:18px"><use href="#help"/></svg><span>Help &amp; support</span></a>
+    <div class="copy">© 2026 Smart School</div>
+  </div>
+</aside>
+
+<div class="ws">
+  <header class="top">
+    <h2 id="title">Dashboard</h2>
+    <label class="search"><svg class="i"><use href="#find"/></svg><input placeholder="Search anything…" aria-label="Search"><kbd>⌘ K</kbd></label>
+    <button class="bell" aria-label="Notifications"><svg class="i"><use href="#bell"/></svg></button>
+    <div class="vr"></div>
+    <div class="me"><div class="av">AR</div><div><b>Ananya Rao</b><small>School administrator</small></div><svg class="i"><use href="#dn"/></svg></div>
+  </header>
+
+  <main id="v-dashboard">
+    <div class="head rise" style="--d:1">
+      <div><h1>Good morning, Ananya</h1><p>Here’s what’s happening at Greenwood High today.</p></div>
+      <button class="btn pri"><svg class="i"><use href="#spark"/></svg>Plan an event with AI</button>
+    </div>
+    <div class="ctx rise" style="--d:2"><svg class="i"><use href="#calI"/></svg><span id="todayLabel"></span><b class="badge bdg-b" id="bdBadge" hidden></b><b class="badge">Term 2 is underway</b></div>
+
+    <section class="metrics" id="metrics"></section>
+
+    <div class="grid">
+      <div class="col">
+        <section class="card rise" style="--d:7">
+          <div class="ch"><div><h3>Upcoming events</h3><p>The next moments on your school calendar</p></div><a class="link" href="#">View all events →</a></div>
+          <div id="events"></div>
+        </section>
+        <section class="ai rise" style="--d:8">
+          <h3><svg class="i"><use href="#spark"/></svg>A smarter school week<em>AI INSIGHTS</em></h3>
+          <p>Your calendar has room for a science showcase on 20 November. An afternoon slot avoids core lessons and keeps the Assembly Hall free in the morning.</p>
+          <div class="row"><button class="btn sec"><svg class="i"><use href="#ne"/></svg>Explore recommendation</button>Illustrative AI suggestion</div>
+        </section>
+        <section class="card rise" style="--d:9">
+          <div class="ch"><div><h3>Quick actions</h3></div></div>
+          <div class="qa">
+            <button class="btn sec"><svg class="i"><use href="#plus"/></svg>Create event</button>
+            <button class="btn sec"><svg class="i"><use href="#clipc"/></svg>Review approvals</button>
+            <button class="btn sec"><svg class="i"><use href="#bld"/></svg>Check venues</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="card rise" style="--d:8">
+          <div class="ch"><div><h3>At a glance</h3></div></div>
+          <div class="cal-top"><b id="mon"></b><div><button id="prev" aria-label="Previous month"><svg class="i"><use href="#lt"/></svg></button><button id="next" aria-label="Next month"><svg class="i"><use href="#rt"/></svg></button></div></div>
+          <div class="cal" id="cal"></div>
+          <div class="key"><span>Scheduled event</span><span class="kv-vac">Vacation</span><a class="link" href="#" style="font-size:10px">Open calendar ↗</a></div>
+        </section>
+        <section class="card vacc rise" id="dashVac" style="--d:9"></section>
+        <section class="wx rise" style="--d:9">
+          <div class="l"><svg class="i"><use href="#pin"/></svg><span>Bengaluru</span><small>TODAY</small></div>
+          <div class="now"><div><strong>25°</strong><span>Partly cloudy</span></div><svg class="i"><use href="#sun"/></svg></div>
+          <small>Rain 20% · Humidity 64%</small>
+          <small>Sample weather · Not a live forecast</small>
+        </section>
+        <section class="rem rise" style="--d:10">
+          <svg class="i"><use href="#clk"/></svg>
+          <div><b>3 plans need your approval</b>Review venues and staffing before confirming.<br><a>Review queue →</a></div>
+        </section>
+      </div>
+    </div>
+    <p class="foot">Greenwood High · Academic year 2026–27 · All times in India Standard Time (IST)</p>
+  </main>
+
+  <main id="v-planner" hidden>
+    <div class="head rise"><div><h1>AI Event Planner</h1><p>Describe an event and get a clash-free slot. Suggestions use simple sample rules, not a live model.</p></div></div>
+    <div class="grid">
+      <form class="card fm rise" id="pf" style="--d:1">
+        <label>Event name<input name="t" required value="Science Showcase"></label>
+        <label>Event type<select name="k"><option>Showcase</option><option>Workshop</option><option>Assembly</option><option>Meeting</option><option>Celebration</option><option>House event</option><option>Weekend activity</option><option>Hostel event</option><option>Parents’ visiting day</option></select></label>
+        <label>Expected guests<input name="n" type="number" min="5" max="800" value="150"></label>
+        <label>Preferred date<input name="dt" type="date" value="2026-11-18"></label>
+        <button class="btn pri" style="align-self:flex-start"><svg class="i"><use href="#spark"/></svg>Generate plan</button>
+      </form>
+      <section class="ai rise" id="pr" style="--d:2"><h3>Suggested plan<em>SAMPLE</em></h3><p>Fill in the details, then choose Generate plan.</p></section>
+    </div>
+  </main>
+
+  <main id="v-calendar" hidden>
+    <div class="head rise"><div><h1>Events Calendar</h1><p>Scheduled events and vacation periods are shown together. Tap a day to add an event, or an event to open it.</p><div class="key" style="margin-top:8px"><span>Scheduled event</span><span class="kv-vac">Vacation / holiday</span></div></div><button class="btn pri" data-a="create"><svg class="i"><use href="#plus"/></svg>Create event</button></div>
+    <section class="card rise" style="--d:1"><div class="cal-top"><b id="bm"></b><div><button id="bp" aria-label="Previous month"><svg class="i"><use href="#lt"/></svg></button><button id="bn" aria-label="Next month"><svg class="i"><use href="#rt"/></svg></button></div></div><div class="bcal" id="bc"></div></section>
+  </main>
+
+  <main id="v-vacations" hidden>
+    <div class="head rise"><div><h1>Vacations &amp; Holidays</h1><p>Term breaks, festival holidays and exeats for boarders. Upload circulars, travel plans and notes for each break.</p></div><button type="button" class="btn pri" id="vacAdd"><svg class="i"><use href="#plus"/></svg>Add vacation</button></div>
+    <section class="metrics" id="vacKpi"></section>
+    <div class="grid">
+      <section class="card rise" style="--d:2">
+        <div class="ch"><div><h3>Vacation schedule</h3><p>Shaded on the calendars. Events planned inside a closed break are blocked.</p></div></div>
+        <div class="chips" id="vacF"><button type="button" class="chip on" data-vf="upcoming">Upcoming</button><button type="button" class="chip" data-vf="past">Past</button><button type="button" class="chip" data-vf="all">All</button></div>
+        <div id="vacList"></div>
+      </section>
+      <div class="col">
+        <section class="card drop rise" id="vacDrop" style="--d:3" tabindex="0" role="button" aria-label="Upload vacation details">
+          <div class="dropi"><svg class="i"><use href="#upl"/></svg></div>
+          <h3>Upload vacation details</h3>
+          <p class="mut">Drop a holiday circular, parent notice or travel plan here, or choose files. PDF, images, Word, Excel or text, up to 10 MB each.</p>
+          <button type="button" class="btn sec" id="vacPick"><svg class="i"><use href="#upl"/></svg>Choose files</button>
+          <input type="file" id="vacFile" multiple hidden accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.txt,.csv">
+        </section>
+        <section class="card rise" style="--d:4"><div class="ch"><div><h3>Boarding during breaks</h3><p>From School Details.</p></div><button type="button" class="btn sec" data-go="school">Edit</button></div><dl class="kv" id="vacBoard"></dl></section>
+      </div>
+    </div>
+  </main>
+
+  <main id="v-events" hidden>
+    <div class="head rise"><div><h1>All Events</h1><p>Filter, open and approve events.</p></div><button class="btn pri" data-a="create"><svg class="i"><use href="#plus"/></svg>Create event</button></div>
+    <section class="card rise" style="--d:1"><div class="chips"><button class="chip on" data-s="All">All</button><button class="chip" data-s="Confirmed">Confirmed</button><button class="chip" data-s="Needs review">Needs review</button><input id="fq" placeholder="Filter by name or venue" aria-label="Filter events"></div><div id="el"></div></section>
+  </main>
+
+  <main id="v-timetable" hidden>
+    <div class="head rise"><div><h1>School Timetable</h1><p>Class-wise weekly timetable · Monday to Saturday · 7 periods a day.</p></div><span class="badge" id="ttState">All changes saved</span></div>
+    <section class="card rise" style="--d:1">
+      <div class="ttbar">
+        <label>Class<select id="ttClass"><option value="6th">Class 6th</option><option value="7th">Class 7th</option><option value="8th">Class 8th</option><option value="9th">Class 9th</option><option value="10th">Class 10th</option><option value="11th">Class 11th</option><option value="12th">Class 12th</option></select></label>
+        <label>Section<select id="ttSec"><option value="A">Section A</option><option value="B">Section B</option></select></label>
+        <div class="ttgrow"></div>
+        <button type="button" class="btn sec" id="ttClear">Clear grid</button>
+        <button type="button" class="btn sec" id="ttDiscard">Discard changes</button>
+        <button type="button" class="btn pri" id="ttSave">Save timetable</button>
+      </div>
+    </section>
+    <section class="card rise" style="--d:2">
+      <div class="ch"><div><h3>Fill from photos with AI</h3><p>Take or choose photos of a printed timetable. Gemini on the school server reads them and fills the grid for the class and section selected above. Check every cell before saving.</p></div></div>
+      <div class="qa">
+        <button type="button" class="btn sec" id="ttCamBtn"><svg class="i"><use href="#cam"/></svg>Take photo</button>
+        <button type="button" class="btn sec" id="ttPickBtn"><svg class="i"><use href="#img"/></svg>Choose photos</button>
+        <button type="button" class="btn pri" id="ttAnalyse" disabled><svg class="i"><use href="#spark"/></svg>Analyse with AI</button>
+        <input type="file" id="ttCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="ttPick" accept="image/*" multiple hidden>
+      </div>
+      <div class="thumbs" id="ttThumbs"></div>
+      <div id="ttMsg" role="status"></div>
+    </section>
+    <section class="card rise" style="--d:3">
+      <div class="ch"><div><h3 id="ttTitle">Class 6th · Section A</h3><p>Type a subject and teacher in each period. Highlighted cells were filled by AI and still need checking.</p></div></div>
+      <div class="ttwrap"><table class="ttg" id="ttGrid"></table></div>
+      <datalist id="ttSubjects"></datalist>
+    </section>
+  </main>
+
+  <main id="v-venues" hidden>
+    <div class="head rise"><div><h1>Venues &amp; Resources</h1><p>Capacity and bookings for each space.</p></div><button class="btn pri" type="button" id="addVenueBtn">＋ Add venue</button></div>
+    <div class="vg" id="vl"></div>
+    <div class="head rise" style="--d:2"><div><h2 style="font-size:18px">Shared equipment</h2><p>Reserve gear per event. Stock is checked per day, so nothing is double-booked.</p></div></div>
+    <div class="vg" id="eq"></div>
+  </main>
+
+  <main id="v-assistant" hidden>
+    <div class="head rise"><div><h1>AI Assistant</h1><p>Ask about events, approvals, venues or weather (sample answers).</p></div></div>
+    <section class="card chat rise" style="--d:1"><div id="cl"></div>
+      <div class="chips"><button class="chip" data-a="ask" data-q="What is waiting for approval?">Approvals</button><button class="chip" data-a="ask" data-q="Which venues are free on 18 Nov?">Free venues</button><button class="chip" data-a="ask" data-q="What are the upcoming events?">Upcoming</button><button class="chip" data-a="ask" data-q="How is the weather?">Weather</button><button class="chip" data-a="ask" data-q="When is the next vacation?">Next vacation</button></div>
+      <form class="cf" id="cq"><input placeholder="Ask something…" aria-label="Message" autocomplete="off"><button class="btn pri">Send</button></form></section>
+  </main>
+
+  <main id="v-settings" hidden>
+    <div class="head rise"><div><h1>Settings</h1><p>Manage your account, appearance, school details and notifications.</p></div></div>
+    <div class="two">
+      <section class="card rise" id="set-account" style="--d:1">
+        <div class="ch"><div><h3>My account</h3><p>These details come from your school login.</p></div></div>
+        <div class="acct"><div class="av lg" id="acAv">--</div><div><b id="acName">Not signed in</b><small id="acRole"></small></div></div>
+        <dl class="kv" id="acList"></dl>
+        <div class="acts" style="justify-content:flex-start"><button type="button" class="btn sec danger" data-a="logout"><svg class="i"><use href="#out"/></svg>Log out</button></div>
+      </section>
+      <section class="card rise" id="adminRequests" hidden style="--d:2">
+        <div class="ch"><div><h3>Manage Account Requests</h3><p>Approve or reject new staff account requests.</p></div><button type="button" class="btn sec" id="refreshRequests">Refresh</button></div>
+        <div id="requestList"><p class="muted">No pending requests.</p></div>
+      </section>
+      <section class="card rise" style="--d:3">
+        <div class="ch"><div><h3>Appearance</h3><p>Saved on this device.</p></div></div>
+        <div class="seg" id="themeSeg" role="radiogroup" aria-label="Theme">
+          <button type="button" role="radio" data-theme-v="light"><svg class="i"><use href="#sunx"/></svg>Light</button>
+          <button type="button" role="radio" data-theme-v="dark"><svg class="i"><use href="#moon"/></svg>Dark</button>
+          <button type="button" role="radio" data-theme-v="system"><svg class="i"><use href="#monI"/></svg>System</button>
+        </div>
+        <label class="sw"><span>Reduce motion</span><input type="checkbox" data-s="calm"></label>
+        <label class="sw"><span>Show AI insights on dashboard</span><input type="checkbox" data-s="ai" checked></label>
+      </section>
+      <section class="card rise" id="set-school" style="--d:3">
+        <div class="ch"><div><h3>School details</h3><p>Name, contact, academic year and hours.</p></div><button type="button" class="btn sec" data-go="school">Edit details</button></div>
+        <dl class="kv" id="ssList"></dl>
+      </section>
+      <section class="card rise" id="set-notify" style="--d:4">
+        <div class="ch"><div><h3>Notifications</h3><p>Preferences apply to this session.</p></div></div>
+        <label class="sw"><span>Email me about approvals</span><input type="checkbox" data-s="mail" checked></label>
+      </section>
+    </div>
+  </main>
+  <main id="v-school" hidden>
+    <div class="head rise"><div><h1>School Details</h1><p>Update your school profile. Changes appear across the dashboard, sidebar and footer.</p></div><span class="badge" id="sd">All changes saved</span></div>
+    <div class="grid">
+      <form class="card fm fg rise" id="sf" style="--d:1">
+        <label class="full">School name<input name="name" required maxlength="60"></label>
+        <label>Area and city<input name="area" required maxlength="60"></label>
+        <label>Board<select name="board"><option>CBSE</option><option>ICSE</option><option>State board</option><option>IB</option><option>Cambridge (IGCSE)</option></select></label>
+        <label>Administrator name<input name="admin" required maxlength="40"></label>
+        <label>Contact email<input name="email" type="email" required></label>
+        <label>Phone<input name="phone" type="tel" required maxlength="20"></label>
+        <label>Academic year<input name="ay" required pattern="20\d\d[–\-]\d\d" title="For example 2026–27"></label>
+        <label>Current term<select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label>
+        <label>Time zone<select name="tz"><option>India Standard Time (IST)</option><option>Gulf Standard Time (GST)</option><option>Singapore Time (SGT)</option></select></label>
+        <label>School starts<input name="start" type="time" required></label>
+        <label>School ends<input name="end" type="time" required></label>
+        <div class="full fsec"><b>Boarding</b><span class="mut">Hostel routine used by the event clash checks.</span></div>
+        <label>Boarding type<select name="boarding"><option>Fully residential</option><option>Residential with day scholars</option><option>Weekly boarding</option></select></label>
+        <label>Number of boarders<input name="boarders" type="number" min="0" max="5000"></label>
+        <label class="full">Houses / hostels<input name="houses" maxlength="120" placeholder="e.g. Tagore, Raman, Kalam and Teresa houses"></label>
+        <label>Chief warden<input name="warden" maxlength="40"></label>
+        <label>Warden phone<input name="wphone" type="tel" maxlength="20"></label>
+        <label>Parents’ visiting day<select name="visit"><option>First Sunday of the month</option><option>Second Sunday of the month</option><option>Every Sunday</option><option>Last Sunday of the month</option><option>By appointment</option></select></label>
+        <label>Lights out<input name="lights" type="time"></label>
+        <label>Evening prep starts<input name="prep1" type="time"></label>
+        <label>Evening prep ends<input name="prep2" type="time"></label>
+        <label class="full">Address<textarea name="addr" maxlength="160"></textarea></label>
+        <div class="acts full"><button type="button" class="btn sec" id="sr">Discard changes</button><button class="btn pri">Save details</button></div>
+      </form>
+      <section class="card sp rise" id="sp" style="--d:2"></section>
+    </div>
+  </main>
+  <dialog id="dlg"><div id="dc"></div></dialog>
+  <div id="toast" role="status"></div>
+</div>
+</div>
+
+<script>
+const ic=(n)=>`<svg class="i"><use href="#${n}"/></svg>`;
+const NAV=[["dash","Dashboard"],["spark","AI Event Planner"],["calI","Events Calendar"],["clip","All Events"],["tbl","School Timetable"],["bld","Venues & Resources"],["msg","AI Assistant",1],["set","Settings"]];
+document.getElementById("nav").innerHTML=NAV.map((n,i)=>`<button class="nav${i?"":" on"}" data-t="${n[1]}" style="animation:slide .5s var(--ease) both;animation-delay:${i*50+150}ms">${ic(n[0])}<span class="lbl">${n[1]}</span>${n[2]?'<i class="dot"></i>':""}</button>`).join("");
+document.getElementById("nav").onclick=e=>{const b=e.target.closest(".nav");if(!b)return;
+  document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("on",x===b));
+  document.getElementById("title").textContent=b.dataset.t;};
+
+const M=[["Total Events",24,"Academic year 2026–27","calI","blue"],["Upcoming Events",8,"Next 30 days","clkc","green"],["Events This Month",12,"4 completed · 8 upcoming","cht","purple"],["Pending Approvals",3,"Your review is needed","clipc","amber"]];
+const mEl=document.getElementById("metrics");
+mEl.innerHTML=M.map((m,i)=>`<article class="metric rise" style="--d:${i+3}"><div class="mt"><span>${m[0]}</span><div class="mi c-${m[4]}">${ic(m[3])}</div></div><strong data-n="${m[1]}">0</strong><small${i==3?' style="color:var(--amber)"':""}>${m[2]}</small></article>`).join("");
+mEl.querySelectorAll("strong").forEach(el=>{const to=+el.dataset.n,t0=performance.now()+450;
+  (function f(t){const p=Math.min(Math.max((t-t0)/900,0),1);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)});
+
+const EV=[[6,"Reading Week Launch","09:00 AM · Assembly Hall","Confirmed","blue"],[9,"Student Wellness Morning","08:30 AM · Sports Ground","Confirmed","green"],[12,"Eco Club Workshop","01:30 PM · Classroom 8A","Needs review","green",1],[14,"Children’s Day Celebration","10:00 AM · Auditorium","Confirmed","purple"]];
+document.getElementById("events").innerHTML=EV.map((e,i)=>`<button class="ev rise" style="--d:${i+9}"><div class="date c-${e[4]}"><small>NOV</small><b>${e[0]}</b></div><div class="info"><b>${e[1]}</b><span>${e[2]}</span></div><span class="badge${e[5]?" warn":""}">${e[3]}</span>${ic("rt")}</button>`).join("");
+
+const EVD={"2026-10":[6,9,12,14,17,21,24,28]};
+const TODAY=new Date();TODAY.setHours(0,0,0,0);let cur=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
+const MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function draw(anim){
+  const y=cur.getFullYear(),m=cur.getMonth(),el=document.getElementById("cal");
+  document.getElementById("mon").textContent=MN[m]+" "+y;
+  const off=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),ev=EVD[y+"-"+m]||[];
+  let h=["M","T","W","T","F","S","S"].map(d=>`<div class="w">${d}</div>`).join("");
+  for(let i=0;i<42;i++){const d=new Date(y,m,1-off+i),inM=d.getMonth()==m;
+    if(i>=35&&!inM)break;
+    const t=d.toDateString()==TODAY.toDateString();
+    h+=`<div class="d${inM?"":" o"}${t?" t":""}">${d.getDate()}${inM&&ev.includes(d.getDate())?"<i></i>":""}</div>`}
+  el.innerHTML=h;
+  if(anim){el.classList.remove("swap");void el.offsetWidth;el.classList.add("swap")}
+}
+document.getElementById("prev").onclick=()=>{cur.setMonth(cur.getMonth()-1);draw(1)};
+document.getElementById("next").onclick=()=>{cur.setMonth(cur.getMonth()+1);draw(1)};
+draw();
+</script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>s.replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const t12=v=>{let[h,m]=v.split(":");return String(h%12||12).padStart(2,"0")+":"+m+(h>=12?" PM":" AM")};
+const S={ev:[["Reading Week Launch",6,"09:00 AM","Assembly Hall",1],["Student Wellness Morning",9,"08:30 AM","Sports Ground",1],["Eco Club Workshop",12,"01:30 PM","Classroom 8A",0],["Children’s Day Celebration",14,"10:00 AM","Auditorium",1],["Parent–Teacher Meet",17,"03:00 PM","Library",0],["Inter-House Quiz",21,"11:00 AM","Auditorium",1],["Annual Day Rehearsal",24,"02:00 PM","Assembly Hall",0],["Sports Day Finals",28,"08:00 AM","Sports Ground",1]].map((a,i)=>({id:i+1,t:a[0],dt:"2026-11-"+String(a[1]).padStart(2,"0"),tm:a[2],v:a[3],s:a[4]?"Confirmed":"Needs review"}))};
+let nid=8,F={q:"",s:"All"},bc=new Date(TODAY.getFullYear(),TODAY.getMonth(),1),ready=0,lastPlan;
+const V=[{n:"Assembly Hall",cap:600},{n:"Auditorium",cap:450},{n:"Sports Ground",cap:800},{n:"Library",cap:80},{n:"Classroom 8A",cap:40}];
+const D=e=>new Date(e.dt+"T00:00"),cl=e=>["blue","green","purple"][e.id%3],sorted=()=>[...S.ev].sort((a,b)=>a.dt.localeCompare(b.dt));
+const TODAY_ISO=iso(TODAY);const todayLabel=$("#todayLabel");if(todayLabel)todayLabel.textContent=TODAY.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · IST";
+/* dates derived from today instead of being pinned to November 2026 */
+const MONTH_YEAR=TODAY.toLocaleDateString("en-IN",{month:"long",year:"numeric"}),DEF_DT=iso(TODAY),
+  TODAY_SHORT=TODAY.getDate()+" "+TODAY.toLocaleString("en",{month:"short"}),mon=e=>D(e).toLocaleString("en",{month:"short"});
+{const t=$(".term");if(t&&t.lastChild)t.lastChild.textContent="Term 2 · "+MONTH_YEAR;const pd=$("#pf")&&$("#pf").dt;if(pd)pd.value=DEF_DT}
+/* event list is kept in this browser's local storage so deletes and new events survive a refresh (prototype only; not shared between computers) */
+const EVK="ssep.events.v1";
+function loadEv(){try{const r=JSON.parse(localStorage.getItem(EVK)||"null");if(r&&Array.isArray(r.ev)&&r.ev.every(e=>e&&typeof e.t=="string"&&/^\d{4}-\d\d-\d\d$/.test(e.dt))){S.ev=r.ev;nid=Math.max(nid,+r.nid||0,...r.ev.map(e=>+e.id||0))}}catch(x){}}
+function saveEv(){try{localStorage.setItem(EVK,JSON.stringify({ev:S.ev,nid}))}catch(x){}}
+loadEv();addEventListener("pagehide",saveEv);document.addEventListener("visibilitychange",()=>{if(document.hidden)saveEv()});
+const row=(e,i=0)=>`<button class="ev rise" data-id="${e.id}" style="--d:${i}"><div class="date c-${cl(e)}"><small>${D(e).toLocaleString("en",{month:"short"}).toUpperCase()}</small><b>${D(e).getDate()}</b></div><div class="info"><b>${esc(e.t)}</b><span>${e.tm} · ${e.v}</span></div><span class="badge${e.s=="Confirmed"?"":" warn"}">${e.s}</span>${ic("rt")}</button>`;
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2600)}
+
+/* routing */
+const R={dashboard:"Dashboard",planner:"AI Event Planner",calendar:"Events Calendar",events:"All Events",timetable:"School Timetable",venues:"Venues & Resources",assistant:"AI Assistant",settings:"Settings"},K=Object.keys(R);
+const go=k=>{location.hash=k};
+function route(){let k=location.hash.slice(1);if(!R[k])k="dashboard";
+  $$("main").forEach(m=>m.hidden=m.id!=="v-"+k);
+  $$(".nav").forEach((n,i)=>n.classList.toggle("on",K[i]==k));$("#title").textContent=R[k];scrollTo(0,0)}
+addEventListener("hashchange",route);
+$$(".nav").forEach((n,i)=>n.addEventListener("click",()=>go(K[i])));
+
+/* rendering */
+function render(){
+  saveEv();const A=sorted();
+  $("#events").innerHTML=A.filter(e=>e.dt>=TODAY_ISO).slice(0,4).map(row).join("");
+  Object.keys(EVD).forEach(k=>delete EVD[k]);A.forEach(e=>{const k=(+e.dt.slice(0,4))+"-"+(+e.dt.slice(5,7)-1);(EVD[k]=EVD[k]||[]).push(+e.dt.slice(8))});draw();
+  bigCal();lists();venues();
+  const n=S.ev.filter(e=>e.s!="Confirmed").length,add=S.ev.length-8,st=$$("#metrics strong");
+  $(".rem b").textContent=n?n+" plan"+(n>1?"s":"")+" need your approval":"All plans are approved";
+  if(ready){st[3].textContent=n;st[0].textContent=24+add;st[1].textContent=8+add}
+}
+function lists(){const q=F.q.toLowerCase();
+  $("#el").innerHTML=sorted().filter(e=>(F.s=="All"||e.s==F.s)&&(e.t+e.v).toLowerCase().includes(q)).map(row).join("")||'<p class="mut">No events match.</p>';
+  $$(".chip[data-s]").forEach(c=>c.classList.toggle("on",c.dataset.s==F.s))}
+function bigCal(){const y=bc.getFullYear(),m=bc.getMonth();$("#bm").textContent=MN[m]+" "+y;
+  const off=(new Date(y,m,1).getDay()+6)%7;let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="w">${d}</div>`).join("");
+  for(let i=0;i<42;i++){const d=new Date(y,m,1-off+i);if(i>=35&&d.getMonth()!=m)break;const k=iso(d);
+    h+=`<div class="bd${d.getMonth()!=m?" o":""}${k==iso(TODAY)?" t":""}" data-i="${k}"><span>${d.getDate()}</span>${S.ev.filter(e=>e.dt==k).map(e=>`<button class="chp c-${cl(e)}" data-id="${e.id}">${esc(e.t)}</button>`).join("")}</div>`}
+  $("#bc").innerHTML=h}
+$("#bp").onclick=()=>{bc.setMonth(bc.getMonth()-1);bigCal()};$("#bn").onclick=()=>{bc.setMonth(bc.getMonth()+1);bigCal()};
+function venues(){$("#vl").innerHTML=V.map((v,i)=>{const b=sorted().filter(e=>e.v==v.n);return `<article class="card rise" style="--d:${i}"><h3>${v.n}</h3><span class="mut">Capacity ${v.cap}</span><p>${b.length?"Booked: "+b.map(e=>D(e).getDate()+" "+mon(e)).join(", "):"Free all month"}</p><button class="btn sec" data-a="book" data-v="${v.n}">Book venue</button></article>`}).join("")}
+/* timetable: see the timetable module below */
+
+/* modals */
+const dlg=$("#dlg");function modal(h){$("#dc").innerHTML=h;dlg.showModal()}
+dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});dlg.addEventListener("close",()=>saveEv());
+function detail(id){const e=S.ev.find(x=>x.id==id);if(!e)return;
+  modal(`<h3>${esc(e.t)}</h3><p class="mut">${D(e).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})} · ${e.tm}</p><p>Venue: <b>${e.v}</b></p><p><span class="badge${e.s=="Confirmed"?"":" warn"}">${e.s}</span></p><div class="acts"><button class="btn sec" data-a="close">Close</button>${e.s=="Confirmed"?"":`<button class="btn pri" data-a="approve" data-id="${e.id}">Approve &amp; confirm</button>`}</div>`)}
+function create(p={}){modal(`<h3>Create event</h3><form id="cf" class="fm"><label>Event name<input name="t" required value="${esc(p.t||"")}"></label><label>Date<input type="date" name="dt" required value="${p.dt||DEF_DT}"></label><label>Time<input type="time" name="tm" required value="10:00"></label><label>Venue<select name="v">${V.map(v=>`<option${v.n==p.v?" selected":""}>${v.n}</option>`).join("")}</select></label><div class="acts"><button type="button" class="btn sec" data-a="close">Cancel</button><button class="btn pri">Create event</button></div></form>`)}
+function add(o){S.ev.push({id:++nid,s:"Needs review",...o});render();toast("Event added and sent for review.")}
+dlg.addEventListener("submit",e=>{if(e.target.id!="cf")return;e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.prep=Math.max(0,Number(o.prep)||0);
+  const issues=conflicts({t:o.t,dt:o.dt,tm:t12(o.tm),v:o.v,prep:o.prep});
+  const hard=issues.filter(x=>x.l=="err");if(hard.length){toast(hard[0].m);cw();return}
+  add({t:o.t,dt:o.dt,tm:t12(o.tm),v:o.v,prep:o.prep});dlg.close()});
+const review=()=>{F.s="Needs review";lists();go("events")};
+
+/* planner */
+$("#pf").addEventListener("submit",e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),n=+f.n;let d=new Date(f.dt+"T00:00"),pick;
+  for(let i=0;i<21&&!pick;i++){if(!(window.ssepClosed&&ssepClosed(iso(d)))){const v=V.filter(v=>v.cap>=n).sort((a,b)=>a.cap-b.cap).find(v=>!S.ev.some(x=>x.dt==iso(d)&&x.v==v.n));if(v)pick={dt:iso(d),v:v.n,cap:v.cap}}if(!pick)d.setDate(d.getDate()+1)}
+  const h='<h3>Suggested plan<em>SAMPLE</em></h3>';
+  if(!pick){$("#pr").innerHTML=h+"<p>No venue fits that many guests in the next three weeks. Try fewer guests.</p>";return}
+  const aft=["Showcase","Workshop","Meeting"].includes(f.k);lastPlan={t:f.t,dt:pick.dt,tm:aft?"02:00 PM":"09:30 AM",v:pick.v,prep:30};
+  $("#pr").innerHTML=h+`<p>${esc(f.t)} on <b>${D(lastPlan).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}</b> at ${lastPlan.tm}, ${pick.v} (seats ${pick.cap}). No clashes that day.${aft?" An afternoon slot avoids core lessons.":""}</p><div class="row"><button class="btn sec" data-a="addplan">Add to calendar</button></div>`});
+
+/* assistant */
+function say(w,m){const d=document.createElement("div");d.className="m "+w;d.textContent=m;$("#cl").append(d);$("#cl").scrollTop=1e9}
+function ask(q){say("u",q);const s=q.toLowerCase(),A=sorted();let r="Try asking about upcoming events, approvals, venues or weather.";
+  if(/approv|review|pending/.test(s)){const l=A.filter(e=>e.s!="Confirmed");r=l.length?"Waiting for review: "+l.map(e=>e.t+" ("+D(e).getDate()+" "+mon(e)+")").join(", ")+".":"Nothing is waiting for approval."}
+  else if(/venue|hall|room|free/.test(s))r="Free on "+TODAY_SHORT+": "+(V.filter(v=>!S.ev.some(e=>e.dt==TODAY_ISO&&e.v==v.n)).map(v=>v.n).join(", ")||"none")+".";
+  else if(/event|upcoming|next/.test(s))r="Next up: "+A.filter(e=>e.dt>=TODAY_ISO).slice(0,3).map(e=>e.t+" ("+D(e).getDate()+" "+mon(e)+")").join(", ")+".";
+  else if(/weather|rain/.test(s))r="25° and partly cloudy in Bengaluru, 20% chance of rain (sample data).";
+  setTimeout(()=>say("b",r),450)}
+$("#cq").addEventListener("submit",e=>{e.preventDefault();const i=e.target.querySelector("input");if(i.value.trim())ask(i.value.trim());i.value=""});
+say("b","Hi Ananya! Ask me about events, approvals or venues.");
+
+/* settings */
+$$("[data-s]").forEach(c=>c.addEventListener("change",()=>{const k=c.dataset.s,v=c.checked;
+  if(k=="ai")$("#v-dashboard .ai").style.display=v?"":"none";
+  if(k=="calm")document.body.classList.toggle("calm",v);
+  if(k=="mail")toast(v?"Approval emails on.":"Approval emails off.")}));
+
+/* click wiring */
+document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-a]");
+  if(a){const k=a.dataset.a;
+    if(k=="create")create();else if(k=="book")create({v:a.dataset.v});else if(k=="close")dlg.close();
+    else if(k=="ask")ask(a.dataset.q);
+    else if(k=="approve"){const x=S.ev.find(y=>y.id==a.dataset.id);x.s="Confirmed";dlg.close();render();toast(x.t+" confirmed.")}
+    else if(k=="addplan"&&lastPlan){add(lastPlan);lastPlan=null;go("events")}
+    return}
+  const r=e.target.closest(".ev,.chp");if(r){detail(r.dataset.id);return}
+  const c=e.target.closest(".chip[data-s]");if(c){F.s=c.dataset.s;lists();return}
+  const d=e.target.closest(".bd");if(d&&!d.classList.contains("o"))create({dt:d.dataset.i})});
+const on=(s,t,f)=>$$(s).forEach(x=>x.textContent.includes(t)&&x.addEventListener("click",e=>{e.preventDefault();f()}));
+on("#v-dashboard .head button","Plan",()=>go("planner"));
+on("#v-dashboard .link","View all",()=>go("events"));
+on("#v-dashboard .key a","Open calendar",()=>go("calendar"));
+on("#v-dashboard .rem a","Review queue",review);
+on("#v-dashboard .ai button","Explore",()=>{const f=$("#pf");f.t.value="Science Showcase";f.k.value="Showcase";f.n.value=150;f.dt.value=iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+7));go("planner");f.requestSubmit()});
+on("#v-dashboard .qa button","Create",()=>create());
+on("#v-dashboard .qa button","Review",review);
+on("#v-dashboard .qa button","venues",()=>go("venues"));
+$(".brand").onclick=()=>go("dashboard");
+$(".help").onclick=e=>{e.preventDefault();toast("Help centre isn’t connected in this prototype.")};
+$(".bell").onclick=()=>{toast("3 plans are waiting for your review.");review()};
+$(".me").onclick=()=>go("settings");
+const SC=[["Greenwood High","Indiranagar · Bengaluru"],["Lakeview Public School","Whitefield · Bengaluru"]];let si=0;
+$(".school").onclick=()=>{si=(si+1)%2;$(".school div").firstChild.textContent=SC[si][0]+" ";$(".school small").textContent=SC[si][1];$("#v-dashboard .head p").textContent="Here’s what’s happening at "+SC[si][0]+" today.";toast("Switched to "+SC[si][0]+" (sample data).")};
+$(".search input").addEventListener("keydown",e=>{if(e.key=="Enter"){F.q=e.target.value;F.s="All";$("#fq").value=F.q;lists();go("events")}});
+$("#fq").addEventListener("input",e=>{F.q=e.target.value;lists()});
+render();ready=1;route();
+</script>
+<script>
+const EQ=[['Projector',3],['Microphone',6],['Chairs (set of 50)',10],['Portable speaker',2]],TM=['Ananya Rao','Rohan Mehta','Priya Nair','Facilities team'];
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const ex=e=>{e.cm??=[];e.tk??=[];e.eq??={};e.bd??=[];e.r??={inv:120,y:0,m:0,n:0,a:0};return e};
+S.ev.forEach(ex);
+const E3=S.ev[2];E3.cm.push({a:'Rohan Mehta',t:'We need a projector and 25 chairs for the workshop.',w:'Yesterday'});
+E3.tk.push({t:'Set up lab tables',w:'Facilities team',d:0},{t:'Print attendance sheets',w:'Priya Nair',d:1});
+E3.r={inv:40,y:28,m:6,n:2,a:0};E3.bd.push({n:'Materials',k:'x',e:4500,a:0},{n:'Green Earth Trust',k:'s',e:3000,a:3000});E3.eq.Projector=1;
+const used=(n,dt,id)=>S.ev.filter(e=>e.dt==dt&&e.id!=id).reduce((s,e)=>s+(ex(e).eq[n]||0),0);
+
+/* calendar export */
+const h24=s=>{let[t,p]=s.split(' '),[h,m]=t.split(':').map(Number);if(p=='PM'&&h<12)h+=12;if(p=='AM'&&h==12)h=0;return[h,m]};
+function stamp(e,plus=0){const[h,m]=h24(e.tm),d=D(e);d.setHours(h+plus,m);return iso(d).replace(/-/g,'')+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'00'}
+const gcal=e=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.t)+'&dates='+stamp(e)+'/'+stamp(e,1)+'&location='+encodeURIComponent(e.v+', Greenwood High')+'&ctz=Asia/Kolkata';
+const ics=e=>['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Smart School//EN','BEGIN:VEVENT','UID:'+e.id+'@smartschool','DTSTAMP:20261111T000000Z','DTSTART;TZID=Asia/Kolkata:'+stamp(e),'DTEND;TZID=Asia/Kolkata:'+stamp(e,1),'SUMMARY:'+e.t,'LOCATION:'+e.v,'END:VEVENT','END:VCALENDAR'].join('\r\n');
+
+/* conflict engine */
+function eventStart(e){const [h,m]=h24(e.tm);const d=new Date(e.dt+'T00:00');d.setHours(h,m,0,0);return d.getTime()}
+function conflicts(o){const r=[];if(!o.dt||!o.tm)return r;const A=S.ev.filter(e=>e.id!=o.id),d=new Date(o.dt+'T00:00');
+  const start=eventStart(o),end=start+60*60000,prepStart=start-Math.max(0,Number(o.prep)||0)*60000;
+  A.forEach(e=>{
+    const es=eventStart(e),ee=es+60*60000,ep=es-Math.max(0,Number(e.prep)||0)*60000;
+    if(e.dt==o.dt&&e.v==o.v)r.push({l:'err',m:o.v+' is already booked that day by “'+e.t+'” ('+e.tm+').'});
+    if(prepStart<ee&&start>es)r.push({l:'err',m:'Preparation time for “'+o.t+'” overlaps the event “'+e.t+'”. Choose a later start or a shorter preparation time.'});
+    if(ep<end&&es>start)r.push({l:'err',m:'“'+o.t+'” would occur during the preparation time for “'+e.t+'”. Move this event or adjust its preparation time.'});
+    if(start<ee&&end>es)r.push({l:'err',m:'“'+o.t+'” overlaps the scheduled time for “'+e.t+'”.'});
+    if(e.dt==o.dt&&e.v!=o.v&&e.tm==o.tm)r.push({l:'warn',m:'“'+e.t+'” runs at the same time in '+e.v+', so staff may be stretched.'});
+  });
+  if(d.getDay()==0)r.push({l:'warn',m:'That date is a Sunday.'});
+  if(o.dt<TODAY_ISO)r.push({l:'warn',m:'That date is in the past.'});
+  if(d.getDay()&&h24(o.tm)[0]<13&&/Classroom|Library/.test(o.v))r.push({l:'warn',m:'A morning slot in a teaching space overlaps core lessons.'});
+  return r}
+function cw(){const f=$('#cf');if(!f)return;const o=Object.fromEntries(new FormData(f));if(!o.tm)return;
+  const r=conflicts({dt:o.dt,v:o.v,tm:t12(o.tm)});
+  $('#cw').innerHTML=r.map(c=>`<div class='cwn ${c.l}' style='margin-bottom:6px'><b>${c.l=='err'?'Clash:':'Heads up:'}</b> ${esc(c.m)}</div>`).join('')||`<div class='cwn' style='background:var(--green-soft);color:var(--green)'>No clashes found.</div>`;
+  f.querySelector('.pri').disabled=r.some(c=>c.l=='err')}
+
+function modal(h){$('#dc').innerHTML=h;if(!dlg.open)dlg.showModal()}
+function create(p={}){modal(`<h3>Create event</h3><form id='cf' class='fm'><label>Event name<input name='t' required value='${esc(p.t||'')}'></label><label>Date<input type='date' name='dt' required value='${p.dt||DEF_DT}'></label><label>Time<input type='time' name='tm' required value='10:00'></label><label>Preparation time (minutes)<input type='number' name='prep' min='0' max='1440' step='5' required value='${Number.isFinite(+p.prep)?Math.max(0,+p.prep):30}'><small class='mut'>Time needed before the event for everyone to prepare. Set 0 if no preparation time is needed.</small></label><label>Venue<select name='v'>${V.map(v=>`<option${v.n==p.v?' selected':''}>${v.n}</option>`).join('')}</select></label><div id='cw'></div><div class='acts'><button type='button' class='btn sec' data-a='close'>Cancel</button><button class='btn pri'>Create event</button></div></form>`);cw()}
+
+/* event detail with tabs */
+function detail(id,tab='ov'){const e=S.ev.find(x=>x.id==id);if(!e)return;ex(e);
+  const T=[['ov','Overview'],['cm','Notes'+(e.cm.length?' ('+e.cm.length+')':'')],['tk','Tasks '+e.tk.filter(t=>t.d).length+'/'+e.tk.length],['r','RSVP'],['bd','Budget']];
+  const cap=(V.find(v=>v.n==e.v)||{cap:0}).cap,r=e.r;let b='';
+  if(tab=='ov')b=`<p class='mut'>${D(e).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${e.tm}</p><p>Venue: <b>${e.v}</b> (capacity ${cap})</p><p>Preparation time: <b>${Number(e.prep)||0} minutes</b> before the event</p><p><span class='badge${e.s=='Confirmed'?'':' warn'}'>${e.s}</span></p>${Object.keys(e.eq).length?'<p>Equipment: '+Object.entries(e.eq).map(([k,v])=>k+' ×'+v).join(', ')+'</p>':''}<div class='acts' style='justify-content:flex-start'><a class='btn sec' target='_blank' rel='noopener' href='${gcal(e)}'>Google Calendar</a><button class='btn sec' data-a='ics' data-id='${e.id}'>Apple / Outlook (.ics)</button></div><div class='acts'><button class='btn sec danger' data-a='deleteEvent' data-id='${e.id}'>Delete event</button><button class='btn sec' data-a='close'>Close</button>${e.s=='Confirmed'?'':`<button class='btn pri' data-a='approve' data-id='${e.id}'>Approve &amp; confirm</button>`}</div>`;
+  if(tab=='cm')b=(e.cm.map(c=>`<div class='cmt'><small>${esc(c.a)} · ${c.w}</small>${esc(c.t)}</div>`).join('')||'<p class="mut">No notes yet.</p>')+`<form id='cmf' class='cf' data-id='${e.id}'><input name='t' placeholder='Leave a note for reviewers…' required><button class='btn pri'>Post</button></form>`;
+  if(tab=='tk')b=(e.tk.map((t,i)=>`<label class='tki${t.d?' done':''}'><input type='checkbox' data-a='tk' data-id='${e.id}' data-i='${i}'${t.d?' checked':''}><span>${esc(t.t)}</span><small>${t.w}</small></label>`).join('')||'<p class="mut">No tasks yet.</p>')+`<form id='tkf' class='cf' data-id='${e.id}'><input name='t' placeholder='Setup or cleanup duty' required><select name='w'>${TM.map(m=>`<option>${m}</option>`).join('')}</select><button class='btn pri'>Assign</button></form>`;
+  if(tab=='r')b=`<p class='mut'>Invited ${r.inv} · Venue capacity ${cap}</p>`+[['y','Going'],['m','Maybe'],['n','Declined'],['a','Checked in']].map(([k,l])=>`<div class='rs'><span>${l}</span><div><button class='chip' aria-label='Fewer ${l}' data-a='rsvp' data-id='${e.id}' data-k='${k}' data-d='-1'>−</button><b>${r[k]}</b><button class='chip' aria-label='More ${l}' data-a='rsvp' data-id='${e.id}' data-k='${k}' data-d='1'>+</button></div></div>`).join('')+`<div class='bar'><i style='width:${Math.min(100,r.y/(r.inv||1)*100)}%'></i></div><p class='mut'>${r.y} going · ${Math.max(0,r.inv-r.y-r.m-r.n)} yet to respond · ${r.a} checked in</p>`+(r.y>cap?`<div class='cwn err'>Going count is above the venue capacity.</div>`:'');
+  if(tab=='bd'){const sm=(k,f)=>e.bd.filter(i=>i.k==k).reduce((s,i)=>s+i[f],0),es=sm('x','e'),ac=sm('x','a'),so=sm('s','a');
+    b=`<div class='kp'><div><small>Estimated</small><b>${inr(es)}</b></div><div><small>Actual</small><b${ac>es?' style="color:var(--amber)"':''}>${inr(ac)}</b></div><div><small>Sponsorship</small><b>${inr(so)}</b></div><div><small>Net</small><b>${inr(so-ac)}</b></div></div>`+(e.bd.map(i=>`<div class='li'><span>${esc(i.n)} <small class='mut'>${i.k=='x'?'Expense':'Sponsorship'}</small></span><span>${inr(i.e)} → ${inr(i.a)}</span></div>`).join(''))+`<form id='bdf' class='fm' data-id='${e.id}'><div class='cf'><input name='n' placeholder='Item or sponsor' required><select name='k'><option value='x'>Expense</option><option value='s'>Sponsorship</option></select></div><div class='cf'><input name='e' type='number' min='0' placeholder='Estimated ₹' required><input name='a' type='number' min='0' placeholder='Actual ₹' required><button class='btn pri'>Add</button></div></form>`}
+  modal(`<h3>${esc(e.t)}</h3><div class='tabs'>${T.map(t=>`<button class='chip${t[0]==tab?' on':''}' data-a='tab' data-id='${e.id}' data-t='${t[0]}'>${t[1]}</button>`).join('')}</div>${b}`)}
+
+/* equipment */
+function reserve(n){const A=sorted().filter(e=>e.dt>=TODAY_ISO);modal(`<h3>Reserve ${n}</h3><form id='rf' class='fm' data-n='${n}'><label>Event<select name='ev'>${A.map(e=>`<option value='${e.id}'>${esc(e.t)} · ${D(e).getDate()} ${mon(e)}</option>`).join('')}</select></label><label>Quantity<input name='q' type='number' min='1' value='1' required></label><div id='rw' class='cwn'></div><div class='acts'><button type='button' class='btn sec' data-a='close'>Cancel</button><button class='btn pri'>Reserve</button></div></form>`);rw()}
+function rw(){const f=$('#rf');if(!f)return;const o=Object.fromEntries(new FormData(f)),e=S.ev.find(x=>x.id==o.ev),st=EQ.find(q=>q[0]==f.dataset.n)[1],free=st-used(f.dataset.n,e.dt,e.id),bad=+o.q>free||+o.q<1;
+  $('#rw').className='cwn '+(bad?'err':'warn');$('#rw').textContent=(bad?'Not enough stock: ':'')+free+' of '+st+' available on '+D(e).getDate()+' Nov.';f.querySelector('.pri').disabled=bad}
+const venues0=venues;venues=()=>{venues0();$('#eq').innerHTML=EQ.map(([n,q],i)=>{const b=sorted().filter(e=>ex(e).eq[n]);return `<article class='card rise' style='--d:${i}'><h3>${n}</h3><span class='mut'>Stock ${q}</span><p>${b.length?'Reserved: '+b.map(e=>D(e).getDate()+' '+mon(e)+' ×'+e.eq[n]).join(', '):'Not reserved yet'}</p><button class='btn sec' data-a='reserve' data-n='${n}'>Reserve</button></article>`}).join('')};
+
+/* listeners */
+dlg.addEventListener('input',e=>{const i=e.target.form&&e.target.form.id;if(i=='cf')cw();if(i=='rf')rw()});
+dlg.addEventListener('submit',e=>{const f=e.target,id=f.dataset.id,ev=id&&ex(S.ev.find(x=>x.id==id)),o=Object.fromEntries(new FormData(f));
+  if(f.id=='cmf'){e.preventDefault();ev.cm.push({a:'Ananya Rao',t:o.t,w:'Just now'});detail(id,'cm')}
+  if(f.id=='tkf'){e.preventDefault();ev.tk.push({t:o.t,w:o.w,d:0});detail(id,'tk')}
+  if(f.id=='bdf'){e.preventDefault();ev.bd.push({n:o.n,k:o.k,e:+o.e,a:+o.a});detail(id,'bd')}
+  if(f.id=='rf'){e.preventDefault();const x=S.ev.find(y=>y.id==o.ev),n=f.dataset.n;ex(x).eq[n]=+o.q;dlg.close();render();toast(n+' ×'+o.q+' reserved for '+x.t+'.')}});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,id=a.dataset.id,ev=id&&ex(S.ev.find(x=>x.id==id));
+  if(k=='deleteEvent'){const target=S.ev.find(x=>x.id==id);if(!target)return;if(!confirm('Delete event "'+target.t+'"? This cannot be undone.'))return;S.ev=S.ev.filter(x=>x.id!=id);dlg.close();render();toast(target.t+' deleted.');return;}
+   if(k=='tab')detail(id,a.dataset.t);
+  else if(k=='tk'){ev.tk[a.dataset.i].d=a.checked?1:0;detail(id,'tk')}
+  else if(k=='rsvp'){ev.r[a.dataset.k]=Math.max(0,ev.r[a.dataset.k]+ +a.dataset.d);detail(id,'r')}
+  else if(k=='reserve')reserve(a.dataset.n);
+  else if(k=='ics'){const t=ics(ev),l=document.createElement('a');l.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(t);l.download=ev.t.replace(/\W+/g,'-')+'.ics';l.click();
+    try{navigator.clipboard.writeText(t).catch(()=>{})}catch(x){}toast('Calendar file requested. If nothing downloads, the .ics text was copied.')}});
+render();
+
+/* school details */
+R.school='School Details';K.push('school');
+const SD0={name:'Greenwood High',area:'Indiranagar · Bengaluru',board:'CBSE',admin:'Ananya Rao',email:'office@greenwood.example',phone:'+91 80 4000 0000',ay:'2026–27',term:'Term 2',start:'08:30',end:'15:30',tz:'India Standard Time (IST)',addr:'12 Example Road, Indiranagar, Bengaluru'};
+let SD={...SD0};try{Object.assign(SD,JSON.parse(localStorage.getItem('ssep-school')||'{}'))}catch(x){}
+const sf=$('#sf'),cur2=()=>Object.fromEntries(new FormData(sf));
+function apply(){si=0;SC[0]=[SD.name,SD.area];
+  $('.school div').firstChild.textContent=SD.name+' ';$('.school small').textContent=SD.area;
+  const f=SD.admin.trim().split(/\s+/);$('#v-dashboard .head h1').textContent='Good morning, '+f[0];
+  $('#v-dashboard .head p').textContent='Here’s what’s happening at '+SD.name+' today.';
+  $('.me b').textContent=SD.admin;$('.av').textContent=f.map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  $('.term b').lastChild.textContent='Academic year '+SD.ay;$('.term').lastChild.textContent=SD.term+' · '+MONTH_YEAR;
+  $('#metrics small').textContent='Academic year '+SD.ay;
+  $('.foot').textContent=SD.name+' · Academic year '+SD.ay+' · All times in '+SD.tz;
+  $('.ctx .badge').textContent=SD.term+' is underway'}
+function fill(){Object.keys(SD).forEach(k=>{if(sf.elements[k])sf.elements[k].value=SD[k]})}
+function prev(){const o=cur2(),ini=(o.name||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase(),r=(a,b)=>`<dt>${a}</dt><dd>${esc(b||'—')}</dd>`;
+  $('#sp').innerHTML=`<div class='brand' style='color:var(--ink)'><div class='mark' style='color:#fff;font-size:16px'>${esc(ini)}</div><span>${esc(o.name)}<br><small class='mut' style='font-weight:400'>${esc(o.area)}</small></span></div><dl>${r('Board',o.board)}${r('Administrator',o.admin)}${r('Academic year',o.ay+' · '+o.term)}${r('School hours',o.start&&o.end?t12(o.start)+' – '+t12(o.end):'')}${r('Time zone',o.tz)}${r('Email',o.email)}${r('Phone',o.phone)}${r('Address',o.addr)}</dl>`;
+  const dirty=JSON.stringify(Object.keys(SD).map(k=>(o[k]||'').trim()))!=JSON.stringify(Object.keys(SD).map(k=>SD[k]));
+  const b=$('#sd');b.textContent=dirty?'Unsaved changes':'All changes saved';b.classList.toggle('warn',dirty)}
+sf.addEventListener('input',prev);sf.addEventListener('change',prev);
+sf.addEventListener('submit',e=>{e.preventDefault();const o=cur2();Object.keys(o).forEach(k=>o[k]=o[k].trim());
+  if(o.start>=o.end)return toast('School end time must be after the start time.');
+  SD=o;try{localStorage.setItem('ssep-school',JSON.stringify(SD))}catch(x){}apply();prev();toast('School details saved.')});
+$('#sr').onclick=()=>{fill();prev();toast('Changes discarded.')};
+$('.term').onclick=()=>go('school');
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+const hl=()=>{if(location.hash=='#school')$$('.nav')[7].classList.add('on')};addEventListener('hashchange',hl);
+fill();apply();prev();hl();
+</script>
+<script>
+/* navigation, shared styles, settings additions, search shortcut */
+const xs=document.createElement('style');xs.textContent=`.side{overflow-y:auto}.two{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+@media (max-width:1000px){.two{grid-template-columns:1fr}}.btn.sm{height:28px;padding:0 10px;font-size:11px}
+.bar i{transform-origin:left;animation:grow .7s var(--ease)}@keyframes grow{from{transform:scaleX(0)}}`;document.head.append(xs);
+
+const NV=[['dash','Dashboard','dashboard'],['spark','AI Event Planner','planner'],['calI','Events Calendar','calendar'],['vac','Vacations & Holidays','vacations'],['clip','All Events','events'],['tbl','School Timetable','timetable'],['bld','Venues & Resources','venues'],['msg','AI Assistant','assistant'],['set','Settings','settings']];
+NV.forEach(n=>R[n[2]]=n[1]);K.splice(0,K.length,...NV.map(n=>n[2]),'school');
+$('#nav').innerHTML=NV.map((n,i)=>`<button class='nav${i?'':' on'}' data-t='${n[1].replace('&','&amp;')}' style='animation:slide .5s var(--ease) both;animation-delay:${i*40+150}ms'>${ic(n[0])}<span class='lbl'>${n[1].replace('&','&amp;')}</span>${n[2]=='assistant'?"<i class='dot'></i>":''}</button>`).join('');
+$$('.nav').forEach((n,i)=>n.addEventListener('click',()=>go(K[i])));
+removeEventListener('hashchange',hl);
+const hl2=()=>{if(location.hash=='#school')$$('.nav')[NV.length-1].classList.add('on')};
+
+/* settings additions, search shortcut, routing */
+$('#set-notify').insertAdjacentHTML('beforeend',['Weather alerts','Event update notifications','Approval reminders'].map(l=>`<label class='sw'><span>${l}</span><input type='checkbox' checked></label>`).join(''));
+$('#v-settings').addEventListener('change',e=>{if(!e.target.dataset.s)toast('Preference updated for this session.')});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='k'){e.preventDefault();$('.search input').focus()}});
+const showX=()=>hl2();addEventListener('hashchange',showX);
+route();showX();
+</script>
+<script>
+/* ===== Login, timetable and settings module ===== */
+(function(){
+const meta=n=>(document.querySelector('meta[name="'+n+'"]')||{}).content||'';
+const API_BASE=meta('ssep-api-base').replace(/\/+$/,'');
+const LOGIN_PATH=meta('ssep-login-path')||'/api/auth/login';
+const TT_PATH=meta('ssep-timetable-path')||'/api/timetable/analyze';
+const url=p=>API_BASE+p;
+/* session lives in memory only, so every page load starts at the login screen */
+const SESSION={token:null,user:null,at:null};
+window.ssepSession=()=>({user:SESSION.user,signedInAt:SESSION.at,hasToken:!!SESSION.token});
+async function api(path,opt={},ms=20000){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);
+  const h=Object.assign({},opt.headers||{});
+  if(SESSION.token)h.Authorization='Bearer '+SESSION.token;
+  try{return await fetch(url(path),{...opt,headers:h,signal:ctl.signal})}
+  finally{clearTimeout(tm)}
+}
+const readJSON=async r=>{try{return await r.json()}catch(x){return null}};
+const detailOf=j=>j&&(typeof j.detail=='string'?j.detail:typeof j.message=='string'?j.message:'');
+
+/* ---------- login ---------- */
+const lg={card:$('#lgCard'),form:$('#lgForm'),u:$('#lgUser'),p:$('#lgPass'),msg:$('#lgMsg'),btn:$('#lgBtn'),show:$('#lgShow')};
+let fails=0,lockUntil=0,lockTimer;
+const lgMsg=(t,ok)=>{lg.msg.textContent=t||'';lg.msg.classList.toggle('ok',!!ok)};
+const shake=()=>{lg.card.classList.remove('shake');void lg.card.offsetWidth;lg.card.classList.add('shake')};
+function lock(){
+  document.body.classList.add('locked');document.querySelector('.app').inert=true;
+  if(dlg.open)dlg.close();
+  setTimeout(()=>(lg.u.value?lg.p:lg.u).focus(),60);
+}
+function unlock(){document.body.classList.remove('locked');document.querySelector('.app').inert=false}
+function lockTick(){
+  const s=Math.ceil((lockUntil-Date.now())/1000);
+  if(s>0){lg.btn.disabled=true;lg.btn.textContent='Try again in '+s+'s';lgMsg('Too many failed attempts. Please wait '+s+' seconds.');lockTimer=setTimeout(lockTick,250)}
+  else{lg.btn.disabled=false;lg.btn.textContent='Log in';lgMsg('');fails=0}
+}
+lg.show.onclick=()=>{const v=lg.p.type=='password';lg.p.type=v?'text':'password';lg.show.textContent=v?'Hide':'Show';lg.show.setAttribute('aria-pressed',v);lg.p.focus()};
+lg.form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(Date.now()<lockUntil)return;
+  const username=lg.u.value.trim(),password=lg.p.value;
+  if(!username||!password){lgMsg('Enter your username and password.');shake();(username?lg.p:lg.u).focus();return}
+  lg.btn.disabled=true;lg.btn.innerHTML='<span class="spin"></span>Signing in…';lgMsg('');
+  let r,j,err='';
+  try{
+    r=await api(LOGIN_PATH,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({username,password})});
+    j=await readJSON(r);
+  }catch(x){err=x.name=='AbortError'?'The server took too long to reply. Please try again.':'Can’t reach the school server. Check that the backend is running, then try again.'}
+  lg.btn.disabled=false;lg.btn.textContent='Log in';
+  if(!err&&r.ok){
+    if(!j||typeof j!='object'){err='The server replied, but not with login details. Check the login endpoint.'}
+    else{fails=0;signIn(j,username);return}
+  }
+  if(!err){
+    if(r.status==401||r.status==403){
+      fails++;
+      if(fails>=5){lockUntil=Date.now()+30000;shake();lockTick();return}
+      err='Incorrect username or password.'+(fails>=3?' '+(5-fails)+' attempt'+(5-fails>1?'s':'')+' left before a short lock.':'');
+    }
+    else if(r.status==404||r.status==405)err='The login service isn’t available on the server yet.';
+    else if(r.status==400||r.status==422)err='The server rejected the login request'+(detailOf(j)?': '+detailOf(j):'.');
+    else if(r.status==429)err='Too many attempts. Please wait a moment and try again.';
+    else if(r.status>=500)err=detailOf(j)||'The server had a problem signing you in. Please try again shortly.';
+    else err='Login failed (error '+r.status+').';
+  }
+  lgMsg(err);shake();lg.p.select();
+});
+
+/* ---------- registration (staff account requests: POST /api/auth/register) ---------- */
+const REGISTER_PATH=meta('ssep-register-path')||'/api/auth/register';
+const rg={form:$('#registerForm'),name:$('#regName'),user:$('#regUser'),role:$('#regRole'),pass:$('#regPass'),msg:$('#regMsg'),btn:$('#regBtn'),back:$('#backLogin'),open:$('#showRegister'),proto:$('#lgProto')};
+const STAFF_ROLES_PATH=meta('ssep-staff-roles-path')||'/api/staff-roles';
+const FALLBACK_STAFF_ROLES=['Teaching Staff','Non-Teaching Staff','Cadet','Hostel Superintendent'];
+let staffRolesLoaded=false;
+async function loadStaffRoles(){
+  if(staffRolesLoaded)return;
+  let roles=FALLBACK_STAFF_ROLES;
+  try{const r=await api(STAFF_ROLES_PATH);const j=await readJSON(r);if(r.ok&&Array.isArray(j)&&j.length)roles=j}catch(x){}
+  rg.role.innerHTML='<option value="" disabled selected>Choose a role…</option>'+roles.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+  staffRolesLoaded=true;
+}
+loadStaffRoles();
+const rgMsg=(t,ok)=>{rg.msg.textContent=t||'';rg.msg.classList.toggle('ok',!!ok)};
+function showRegisterForm(on){
+  lg.form.hidden=on;rg.proto.hidden=on;rg.form.hidden=!on;
+  const h=$('#lgTitle'),sub=h.nextElementSibling;
+  h.textContent=on?'Create an account':'Welcome back';
+  if(sub)sub.textContent=on?'An administrator must approve your request before you can log in.':'Log in with your school account to continue.';
+  lgMsg('');rgMsg('');
+  setTimeout(()=>(on?rg.name:lg.u).focus(),30);
+}
+rg.open.addEventListener('click',()=>{loadStaffRoles();showRegisterForm(true)});
+rg.back.addEventListener('click',()=>showRegisterForm(false));
+rg.form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const full_name=rg.name.value.trim(),username=rg.user.value.trim().toLowerCase(),staff_role=rg.role.value,password=rg.pass.value;
+  if(!full_name){rgMsg('Enter your full name.');rg.name.focus();return}
+  if(!/^[A-Za-z0-9_-]+$/.test(username)){rgMsg('Username can use only letters, numbers, hyphens and underscores.');rg.user.focus();return}
+  if(!staff_role){rgMsg('Choose a role.');rg.role.focus();return}
+  if(password.length<10){rgMsg('Password must be at least 10 characters long.');rg.pass.focus();return}
+  rg.btn.disabled=true;rg.btn.textContent='Submitting…';rgMsg('');
+  let r,j,err='';
+  try{
+    r=await api(REGISTER_PATH,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({full_name,username,staff_role,password})});
+    j=await readJSON(r);
+  }catch(x){err=x.name=='AbortError'?'The server took too long to reply. Please try again.':'Can’t reach the school server. Check that the backend is running, then try again.'}
+  rg.btn.disabled=false;rg.btn.textContent='Submit account request';
+  if(!err&&r.ok){
+    rg.form.reset();
+    rgMsg(detailOf(j)||'Account request submitted. An administrator must approve it before you can log in.',true);
+    return;
+  }
+  if(!err){
+    const d=detailOf(j);
+    if(r.status==409)err=d||'That username is already registered.';
+    else if(r.status==400||r.status==422)err=d||'Please check the details you entered.';
+    else if(r.status==404||r.status==405)err='The registration service isn’t available on the server (error '+r.status+').';
+    else if(r.status==429)err='Too many attempts. Please wait a moment and try again.';
+    else if(r.status>=500)err=d||'The server had a problem saving your request. Please try again shortly.';
+    else err=d||'Registration failed (error '+r.status+').';
+  }
+  rgMsg(err);
+});
+
+/* ---------- administrators: approve or reject staff requests (Settings page) ---------- */
+const adm={card:$('#adminRequests'),list:$('#requestList'),refresh:$('#refreshRequests')};
+const isAdmin=()=>!!(SESSION.user&&SESSION.user.role==='admin'&&SESSION.token);
+async function loadRequests(){
+  if(!isAdmin()){adm.card.hidden=true;adm.list.innerHTML='<p class="muted">No pending requests.</p>';return}
+  adm.card.hidden=false;
+  let r,j;
+  try{r=await api('/api/admin/account-requests');j=await readJSON(r)}
+  catch(x){adm.list.innerHTML='<p class="muted">Can’t reach the server to load requests.</p>';return}
+  if(!r.ok||!Array.isArray(j)){adm.list.innerHTML='<p class="muted">'+esc(detailOf(j)||'Couldn’t load account requests (error '+r.status+').')+'</p>';return}
+  adm.list.innerHTML=j.length?j.map(u=>'<div class="request-row"><span><b>'+esc(u.full_name)+'</b><br><small>'+esc(u.username)+(u.role?' · '+esc(u.role):'')+(u.created_at?' · requested '+esc(String(u.created_at).slice(0,16).replace('T',' ')):'')+'</small></span>'
+    +'<button type="button" class="btn pri sm" data-req="approve" data-id="'+(+u.id)+'">Approve</button>'
+    +'<button type="button" class="btn sec danger sm" data-req="reject" data-id="'+(+u.id)+'">Reject</button></div>').join(''):'<p class="muted">No pending requests.</p>';
+}
+adm.refresh.addEventListener('click',loadRequests);
+adm.list.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-req]');if(!b||!isAdmin())return;
+  const decision=b.dataset.req;
+  if(decision==='reject'&&!confirm('Reject this account request?'))return;
+  $$('#requestList button').forEach(x=>x.disabled=true);
+  let r,j;
+  try{r=await api('/api/admin/account-requests/'+(+b.dataset.id)+'/'+decision,{method:'POST'});j=await readJSON(r)}
+  catch(x){toast('Can’t reach the server.');loadRequests();return}
+  toast(r.ok?(decision==='approve'?'Account approved.':'Account rejected.'):(detailOf(j)||'Could not update the request (error '+r.status+').'));
+  loadRequests();
+});
+
+function signIn(j,username){
+  const u=(j.user&&typeof j.user=='object')?j.user:{};
+  SESSION.token=j.access_token||j.token||null;
+  SESSION.user={
+    username:u.username||username,
+    name:u.full_name||u.name||[u.first_name,u.last_name].filter(Boolean).join(' ')||u.username||username,
+    role:u.role||u.designation||'',
+    email:u.email||'',
+    school:u.school||u.school_name||''
+  };
+  SESSION.at=new Date();
+  lg.p.value='';lg.p.type='password';lg.show.textContent='Show';lgMsg('');
+  showUser();unlock();
+  location.hash='dashboard';route();
+  toast('Welcome, '+first(SESSION.user.name)+'.');
+  loadRequests();
+}
+const first=n=>String(n||'').trim().split(/\s+/)[0]||'there';
+const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
+function showUser(){
+  const u=SESSION.user;if(!u)return;
+  $('.me b').textContent=u.name;$('.me small').textContent=u.role||'Signed in';$('.av').textContent=initials(u.name);
+  $('#v-dashboard .head h1').textContent='Good morning, '+first(u.name);
+  const hi=$('#cl .m.b');if(hi&&/^Hi /.test(hi.textContent))hi.textContent='Hi '+first(u.name)+'! Ask me about events, approvals or venues.';
+  renderSettings();
+}
+/* saving school details should not overwrite the signed-in user's name */
+const apply0=apply;apply=function(){apply0();showUser();renderSettings()};
+
+function logout(){
+  if(ttDirty()&&!confirm('You have unsaved timetable changes. Log out anyway?'))return;
+  SESSION.token=null;SESSION.user=null;SESSION.at=null;
+  adm.card.hidden=true;adm.list.innerHTML='<p class="muted">No pending requests.</p>';showRegisterForm(false);
+  ttReset();
+  location.hash='dashboard';route();
+  lock();lgMsg('You’ve been logged out.',true);
+}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a="logout"]');if(a){e.preventDefault();logout()}});
+
+/* ---------- settings ---------- */
+const THEME_KEY='ssep-theme';
+function setTheme(v,save){
+  if(v=='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;
+  $$('#themeSeg [data-theme-v]').forEach(b=>b.setAttribute('aria-checked',b.dataset.themeV==v));
+  if(save){try{localStorage.setItem(THEME_KEY,v)}catch(x){}toast({light:'Light',dark:'Dark',system:'System'}[v]+' theme on.')}
+}
+let th='system';try{th=localStorage.getItem(THEME_KEY)||'system'}catch(x){}
+setTheme(th);
+$('#themeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-theme-v]');if(b)setTheme(b.dataset.themeV,1)});
+$('#themeSeg').addEventListener('keydown',e=>{if(!/Arrow(Left|Right)/.test(e.key))return;const B=$$('#themeSeg button'),i=B.indexOf(document.activeElement);if(i<0)return;const n=B[(i+(e.key=='ArrowRight'?1:2))%3];n.focus();n.click()});
+const kv=(a,b)=>`<dt>${a}</dt><dd>${esc(String(b||'—'))}</dd>`;
+function renderSettings(){
+  const u=SESSION.user;
+  $('#acAv').textContent=u?initials(u.name):'--';
+  $('#acName').textContent=u?u.name:'Not signed in';
+  $('#acRole').textContent=u?(u.role||'Role not provided by the server'):'';
+  $('#acList').innerHTML=u?kv('Username',u.username)+(u.email?kv('Email',u.email):'')+(u.school?kv('School',u.school):'')+kv('Signed in',SESSION.at.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+kv('Session',SESSION.token?'Authenticated (token held in memory)':'Active'):'';
+  $('#ssList').innerHTML=kv('School',SD.name)+kv('Area',SD.area)+kv('Board',SD.board)+kv('Academic year',SD.ay+' · '+SD.term)+kv('School hours',SD.start&&SD.end?t12(SD.start)+' – '+t12(SD.end):'')+kv('Boarding',SD.boarding?(SD.boarding+(SD.boarders?' · '+SD.boarders+' boarders':'')):'')+kv('Chief warden',SD.warden?(SD.warden+(SD.wphone?' · '+SD.wphone:'')):'')+kv('Contact',SD.email);
+}
+addEventListener('hashchange',()=>{if(location.hash=='#settings'){renderSettings();loadRequests()}});
+
+/* ---------- timetable ---------- */
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const PER=[['P1','09:00','09:40'],['P2','09:40','10:20'],['P3','10:20','11:00'],['P4','11:00','11:40'],['P5','11:55','12:30'],['P6','12:30','13:05'],['P7','13:05','13:40']];
+const BREAK=['11:40','11:55'];
+const SUBJ=['English','Hindi','Kannada','Sanskrit','Mathematics','Science','Physics','Chemistry','Biology','Social Science','History','Geography','Civics','Economics','Computer Science','Accountancy','Business Studies','Physical Education','Art','Music','Library','Moral Science','Value Education'];
+$('#ttSubjects').innerHTML=SUBJ.map(s=>`<option value="${s}">`).join('');
+const TT_KEY='ssep-timetables';
+let TTS={};try{TTS=JSON.parse(localStorage.getItem(TT_KEY)||'{}')||{}}catch(x){TTS={}}
+const blank=()=>Object.fromEntries(DAYS.map(d=>[d,PER.map(()=>({s:'',t:''}))]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const keyNow=()=>$('#ttClass').value+'-'+$('#ttSec').value;
+let ttKey=keyNow(),work=clone(TTS[ttKey]||blank()),aiCells=new Set(),photos=[];
+const same=(a,b)=>JSON.stringify(a)==JSON.stringify(b);
+function ttDirty(){return !same(work,TTS[ttKey]||blank())}
+function ttState(){const d=ttDirty(),b=$('#ttState');b.textContent=d?'Unsaved changes':(TTS[ttKey]?'All changes saved':'Not filled in yet');b.classList.toggle('warn',d||!TTS[ttKey])}
+const fmt=t=>t12(t).replace(/^0/,'');
+function drawGrid(){
+  const [c,s]=ttKey.split('-');$('#ttTitle').textContent='Class '+c+' · Section '+s;
+  const cell=(d,i)=>{const v=work[d][i],ai=aiCells.has(d+'|'+i);return `<td class="${ai?'aic':''}" data-d="${d}" data-i="${i}"><input class="sj" list="ttSubjects" maxlength="40" placeholder="Subject" aria-label="${d} ${PER[i][0]} subject" value="${esc(v.s)}"><input class="tc2" maxlength="40" placeholder="Teacher" aria-label="${d} ${PER[i][0]} teacher" value="${esc(v.t)}"></td>`};
+  let h='<thead><tr><th class="pc">Period</th>'+DAYS.map(d=>`<th scope="col">${d}</th>`).join('')+'</tr></thead><tbody>';
+  PER.forEach((p,i)=>{
+    if(i==4)h+=`<tr class="brk"><th class="pc"><b>Break</b>${fmt(BREAK[0])}–${fmt(BREAK[1])}</th><td colspan="6">Tea break</td></tr>`;
+    h+=`<tr><th class="pc" scope="row"><b>${p[0]}</b>${fmt(p[1])}–${fmt(p[2])}</th>`+DAYS.map(d=>cell(d,i)).join('')+'</tr>';
+  });
+  $('#ttGrid').innerHTML=h+'</tbody>';ttState();
+}
+$('#ttGrid').addEventListener('input',e=>{
+  const td=e.target.closest('td[data-d]');if(!td)return;
+  const v=work[td.dataset.d][+td.dataset.i];
+  if(e.target.classList.contains('sj'))v.s=e.target.value;else v.t=e.target.value;
+  aiCells.delete(td.dataset.d+'|'+td.dataset.i);td.classList.remove('aic');ttState();
+});
+function switchTo(){
+  const k=keyNow();if(k==ttKey)return;
+  if(ttDirty()){const[c,s]=ttKey.split('-');$('#ttClass').value=c;$('#ttSec').value=s;
+    toast('Save or discard your changes before switching class.');ttMsg('warn','You have unsaved changes for Class '+c+' · Section '+s+'. Save or discard them first.');return}
+  ttKey=k;work=clone(TTS[k]||blank());aiCells.clear();ttMsg();drawGrid();
+}
+$('#ttClass').addEventListener('change',switchTo);$('#ttSec').addEventListener('change',switchTo);
+$('#ttSave').onclick=()=>{
+  const empty=DAYS.every(d=>work[d].every(v=>!v.s.trim()&&!v.t.trim()));
+  work=Object.fromEntries(DAYS.map(d=>[d,work[d].map(v=>({s:v.s.trim(),t:v.t.trim()}))]));
+  if(empty)delete TTS[ttKey];else TTS[ttKey]=clone(work);
+  try{localStorage.setItem(TT_KEY,JSON.stringify(TTS))}catch(x){toast('Saved for this visit only (browser storage is blocked).')}
+  aiCells.clear();ttMsg();drawGrid();toast('Timetable saved for Class '+ttKey.replace('-',' · Section '));
+};
+$('#ttDiscard').onclick=()=>{if(!ttDirty()){toast('No changes to discard.');return}work=clone(TTS[ttKey]||blank());aiCells.clear();ttMsg();drawGrid();toast('Changes discarded.')};
+$('#ttClear').onclick=()=>{if(DAYS.every(d=>work[d].every(v=>!v.s&&!v.t)))return toast('The grid is already empty.');if(!confirm('Clear every period for this class and section? You can still discard before saving.'))return;work=blank();aiCells.clear();drawGrid()};
+function ttReset(){ttKey=keyNow();work=clone(TTS[ttKey]||blank());aiCells.clear();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];drawThumbs();ttMsg();drawGrid()}
+addEventListener('beforeunload',e=>{if(ttDirty()){e.preventDefault();e.returnValue=''}});
+
+/* photos */
+const MAXP=8;
+function ttMsg(l,html){$('#ttMsg').innerHTML=l?`<div class="cwn ${l}"${l=='ok'?' style="background:var(--green-soft);color:var(--green)"':''}>${html}</div>`:''}
+function drawThumbs(){
+  $('#ttThumbs').innerHTML=photos.map((p,i)=>`<div class="thumb"><img src="${p.url}" alt="Timetable photo ${i+1}"><button type="button" data-rm="${i}" aria-label="Remove photo ${i+1}">×</button><small>${i+1}. ${esc(p.name)}</small></div>`).join('');
+  $('#ttAnalyse').disabled=!photos.length;
+  $('#ttAnalyse').lastChild.textContent=photos.length?'Analyse '+photos.length+' photo'+(photos.length>1?'s':'')+' with AI':'Analyse with AI';
+}
+$('#ttThumbs').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const[p]=photos.splice(+b.dataset.rm,1);URL.revokeObjectURL(p.url);drawThumbs()});
+async function shrink(file){
+  try{
+    const bmp=await createImageBitmap(file);const m=1600,sc=Math.min(1,m/Math.max(bmp.width,bmp.height));
+    const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);
+    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);bmp.close&&bmp.close();
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));
+    return blob&&blob.size<file.size?new File([blob],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file;
+  }catch(x){return file}
+}
+async function addFiles(list){
+  const supported=f=>['image/jpeg','image/png','image/webp','image/gif'].includes((f.type||'').toLowerCase());
+  const files=[...list].filter(supported);
+  if([...list].length&&!files.length)return toast('Use JPG, PNG, WebP, or GIF images. HEIC and other formats are not supported.');
+  if(files.length<[...list].length)toast('Unsupported image formats were skipped. Use JPG, PNG, WebP, or GIF.');
+  if(!files.length)return;
+  const room=MAXP-photos.length;
+  if(room<=0)return toast('You can add up to '+MAXP+' photos.');
+  if(files.length>room)toast('Only '+room+' more photo'+(room>1?'s':'')+' fit. The rest were skipped.');
+  for(const f of files.slice(0,room)){const s=await shrink(f);photos.push({file:s,name:f.name||'Photo',url:URL.createObjectURL(s)})}
+  drawThumbs();ttMsg();
+}
+$('#ttCamBtn').onclick=()=>$('#ttCam').click();$('#ttPickBtn').onclick=()=>$('#ttPick').click();
+['#ttCam','#ttPick'].forEach(s=>$(s).addEventListener('change',async e=>{await addFiles(e.target.files);e.target.value=''}));
+
+/* AI analysis: images go to the backend, which calls Gemini. Nothing is guessed in the browser. */
+const dayKey=k=>{const s=String(k).trim().toLowerCase();return DAYS.find(d=>d.toLowerCase()==s||d.toLowerCase().slice(0,3)==s.slice(0,3))};
+const entry=v=>{if(v==null)return null;if(typeof v=='string')return{s:v.trim(),t:''};if(typeof v=='object')return{s:String(v.subject||v.s||v.name||'').trim(),t:String(v.teacher||v.t||v.faculty||'').trim()};return null};
+function parseDays(j){
+  let d=j&&(j.days||j.timetable||j.data&&j.data.days);const out={};
+  if(Array.isArray(d))d.forEach(x=>{const k=x&&dayKey(x.day||x.name||'');if(k)out[k]=x.periods||x.entries||x.slots||[]});
+  else if(d&&typeof d=='object')Object.entries(d).forEach(([k,v])=>{const dk=dayKey(k);if(dk&&Array.isArray(v))out[dk]=v});
+  return out;
+}
+$('#ttAnalyse').onclick=async()=>{
+  if(!photos.length)return;
+  const[c,s]=ttKey.split('-'),btn=$('#ttAnalyse');
+  const fd=new FormData();photos.forEach(p=>fd.append('images',p.file,p.file.name||'photo.jpg'));
+  fd.append('class_name',c);fd.append('section',s);
+  const schedule={days:Object.fromEntries(DAYS.map(d=>[d,PER.map(p=>({period:p[0],start_time:p[1],end_time:p[2]}))]))};
+  fd.append('schedule',JSON.stringify(schedule));
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>Analysing '+photos.length+' photo'+(photos.length>1?'s':'')+'…';
+  ttMsg('warn','Sending the photos to the school server for Gemini to read. This can take up to a minute.');
+  let r,j,err='';
+  try{r=await api(TT_PATH,{method:'POST',body:fd,headers:{Accept:'application/json'}},90000);j=await readJSON(r)}
+  catch(x){err=x.name=='AbortError'?'The AI took too long to reply. Try fewer or clearer photos.':'Can’t reach the school server, so the photos weren’t analysed.'}
+  btn.innerHTML='<svg class="i"><use href="#spark"/></svg><span></span>';drawThumbs();
+  if(!err&&!r.ok){
+    if(r.status==404||r.status==405)err='The AI timetable service isn’t available on the server yet.';
+    else if(r.status==401||r.status==403)err='The server didn’t accept your session. Log out and log in again.';
+    else if(r.status==413)err='The photos are too large for the server. Remove some and try again.';
+    else if(r.status==400||r.status==422)err='The server couldn’t use these photos'+(detailOf(j)?': '+esc(detailOf(j)):'.');
+    else if(r.status>=500)err='The AI service had a problem reading the photos. Please try again.'+(detailOf(j)?' ('+esc(detailOf(j))+')':'');
+    else err='Analysis failed (error '+r.status+').';
+  }
+  if(err)return ttMsg('err',err+' The grid hasn’t been changed.');
+  const days=parseDays(j);let n=0;
+  if(keyNow()!==ttKey)return ttMsg('err','The class changed while the photos were being read, so nothing was filled in.');
+  DAYS.forEach(d=>{(days[d]||[]).slice(0,PER.length).forEach((v,i)=>{const e=entry(v);if(e&&(e.s||e.t)){work[d][i]={s:e.s,t:e.t};aiCells.add(d+'|'+i);n++}})});
+  const warns=Array.isArray(j&&j.warnings)?j.warnings.filter(w=>typeof w=='string'&&w.trim()):[];
+  const wl=warns.length?'<ul>'+warns.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'';
+  if(!n)return ttMsg('err','The AI couldn’t read any periods from these photos. Try clearer, straight-on photos.'+wl);
+  drawGrid();
+  ttMsg(warns.length?'warn':'ok','<b>'+n+' of '+DAYS.length*PER.length+' periods filled by AI.</b> Check the highlighted cells, then choose Save timetable.'+wl);
+};
+
+/* ---------- start ---------- */
+drawGrid();drawThumbs();renderSettings();lock();
+})();
+</script>
+<script>
+/* ===== Boarding school adjustments + Vacations & Holidays ===== */
+(function(){
+/* ---------- boarding details in School Details ---------- */
+const BD={boarding:'Fully residential',boarders:'',houses:'',warden:'',wphone:'',visit:'First Sunday of the month',lights:'21:30',prep1:'18:30',prep2:'20:30'};
+Object.keys(BD).forEach(k=>{SD0[k]=BD[k];if(SD[k]==null)SD[k]=BD[k]});
+const mins=t=>{const[h,m]=String(t||'').split(':').map(Number);return isNaN(h)?null:h*60+(m||0)};
+const fmtT=t=>t?t12(t).replace(/^0/,''):'—';
+// validate boarding times before the original save handler runs
+sf.addEventListener('submit',e=>{const o=Object.fromEntries(new FormData(sf));
+  if(o.prep1&&o.prep2&&o.prep2<=o.prep1){e.preventDefault();e.stopImmediatePropagation();toast('Evening prep must end after it starts.')}},true);
+function prevB(){const o=Object.fromEntries(new FormData(sf)),dl=$('#sp dl');if(!dl)return;
+  const r=(a,b)=>`<dt>${a}</dt><dd>${esc(String(b||'—'))}</dd>`;
+  dl.insertAdjacentHTML('beforeend',r('Boarding',o.boarding+(o.boarders?' · '+o.boarders+' boarders':''))+r('Houses',o.houses)+r('Chief warden',o.warden+(o.wphone?' · '+o.wphone:''))+r('Visiting day',o.visit)+r('Evening prep',o.prep1&&o.prep2?fmtT(o.prep1)+' – '+fmtT(o.prep2):'')+r('Lights out',fmtT(o.lights)))}
+sf.addEventListener('input',prevB);sf.addEventListener('change',prevB);
+const prev0=prev;prev=function(){prev0();prevB()};
+const apply1=apply;apply=function(){apply1();boardUI()};
+function boardUI(){const b=$('#bdBadge');b.hidden=false;b.textContent=(SD.boarding||'Boarding school')+(SD.boarders?' · '+SD.boarders+' boarders':'');
+  const vb=$('#vacBoard');if(vb){const r=(a,c)=>`<dt>${a}</dt><dd>${esc(String(c||'—'))}</dd>`;vb.innerHTML=r('Boarding',SD.boarding)+r('Boarders',SD.boarders)+r('Houses',SD.houses)+r('Chief warden',SD.warden)+r('Warden phone',SD.wphone)+r('Visiting day',SD.visit)}}
+fill();prev();
+
+/* ---------- boarding venues ---------- */
+[['Dining Hall',500],['Boys’ Hostel Common Room',120],['Girls’ Hostel Common Room',120]].forEach(([n,cap])=>{if(!V.some(v=>v.n==n))V.push({n,cap})});
+
+/* ---------- vacation data ---------- */
+const VK='ssep-vacations';let VAC=[];try{VAC=JSON.parse(localStorage.getItem(VK)||'[]')||[]}catch(x){VAC=[]}
+const saveV=()=>{try{localStorage.setItem(VK,JSON.stringify(VAC));return true}catch(x){toast('Saved for this visit only (browser storage is full or blocked).');return false}};
+const TYPES=['Term break','Mid-term break','Summer vacation','Winter vacation','Festival holiday','Long weekend / exeat','Other'];
+const today=iso(TODAY);
+const dd=s=>new Date(s+'T00:00');
+const days=(a,b)=>Math.round((dd(b)-dd(a))/864e5)+1;
+const fD=(s,y)=>dd(s).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',...(y?{year:'numeric'}:{})});
+const fDT=s=>{if(!s)return'—';const d=new Date(s);return isNaN(d)?'—':d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+', '+d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})};
+const vacOn=dt=>VAC.find(v=>v.start<=dt&&dt<=v.end);
+const status=v=>v.end<today?'past':v.start<=today?'now':'up';
+const nextVac=()=>[...VAC].filter(v=>v.end>=today).sort((a,b)=>a.start.localeCompare(b.start))[0];
+const evIn=v=>S.ev.filter(e=>e.dt>=v.start&&e.dt<=v.end);
+window.ssepClosed=dt=>{const v=vacOn(dt);return !!(v&&v.hostel=='closed')};
+const sBadge=v=>{const s=status(v),n=Math.round((dd(v.start)-TODAY)/864e5);return s=='past'?`<span class="badge" style="background:var(--bg);color:var(--muted)">Completed</span>`:s=='now'?`<span class="badge warn">Ongoing</span>`:`<span class="badge">In ${n} day${n==1?'':'s'}</span>`};
+const hBadge=v=>v.hostel=='closed'?`<span class="badge warn">Hostel closed</span>`:`<span class="badge bdg-b">Hostel open</span>`;
+
+/* ---------- attachments in IndexedDB ---------- */
+const MEM=new Map();let dbp=null;
+const db=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('ssep-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(x){rej(x)}}));
+const tx=(mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction('files',mode),q=fn(t.objectStore('files'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+const fput=(id,b)=>tx('readwrite',s=>s.put(b,id)).catch(()=>{MEM.set(id,b)});
+const fget=id=>MEM.has(id)?Promise.resolve(MEM.get(id)):tx('readonly',s=>s.get(id)).catch(()=>null);
+const fdel=id=>{MEM.delete(id);return tx('readwrite',s=>s.delete(id)).catch(()=>{})};
+const URLS=new Map();
+async function urlOf(id){if(URLS.has(id))return URLS.get(id);const b=await fget(id);if(!b)return null;const u=URL.createObjectURL(b);URLS.set(id,u);return u}
+const MAXF=10*1024*1024,ACC=/\.(pdf|png|jpe?g|gif|webp|heic|heif|docx?|xlsx?|txt|csv)$/i;
+const size=n=>n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const isImg=f=>/^image\//.test(f.type||'')||/\.(png|jpe?g|gif|webp)$/i.test(f.name);
+function okFiles(list){const ok=[],bad=[];[...list].forEach(f=>{if(!ACC.test(f.name)&&!/^image\//.test(f.type))bad.push(f.name+' (file type not supported)');else if(f.size>MAXF)bad.push(f.name+' (over 10 MB)');else ok.push(f)});if(bad.length)toast('Skipped: '+bad.join(', '));return ok}
+const fileChip=(f,url,rm)=>`<a class="vfile" ${url?`href="${url}" target="_blank" rel="noopener" download="${esc(f.name)}"`:''} title="${esc(f.name)}">${isImg(f)&&url?`<img src="${url}" alt="">`:`<i class="fi"><svg class="i"><use href="#doc"/></svg></i>`}<span>${esc(f.name)}<br><small>${size(f.size)}</small></span>${rm!=null?`<button type="button" data-vrm="${rm}" aria-label="Remove ${esc(f.name)}">×</button>`:''}</a>`;
+
+/* ---------- vacations page ---------- */
+let VF='upcoming';
+async function renderVac(){
+  const yr=VAC.filter(v=>v.start>='2026-06-01'&&v.start<='2027-05-31'),nx=nextVac();
+  const off=yr.reduce((s,v)=>s+days(v.start,v.end),0),cl=yr.filter(v=>v.hostel=='closed').length;
+  const nTxt=nx?(status(nx)=='now'?'Now':Math.round((dd(nx.start)-TODAY)/864e5)+' days'):'—';
+  $('#vacKpi').innerHTML=[['Next vacation',nTxt,nx?esc(nx.t):'None added yet','amber','vac'],['Breaks this year',yr.length,'Academic year '+esc(SD.ay||''),'blue','calI'],['Days off',off,'Across all breaks','green','clkc'],['Hostel closures',cl,'Boarders go home','purple','bld']].map(([l,v,n,c,i],j)=>`<article class="metric rise" style="--d:${j}"><div class="mt"><span>${l}</span><div class="mi c-${c}">${ic(i)}</div></div><strong>${v}</strong><small>${n}</small></article>`).join('');
+  $$('#vacF .chip').forEach(c=>c.classList.toggle('on',c.dataset.vf==VF));
+  const L=[...VAC].filter(v=>VF=='all'||(VF=='past'?status(v)=='past':status(v)!='past')).sort((a,b)=>VF=='past'?b.start.localeCompare(a.start):a.start.localeCompare(b.start));
+  if(!L.length){$('#vacList').innerHTML=`<div class="empty"><div class="dropi"><svg class="i"><use href="#vac"/></svg></div><b style="color:var(--ink)">${VF=='past'?'No past vacations':'No vacations added yet'}</b><span>Add a break with its dates, hostel status and travel plan, or upload the holiday circular.</span>${VF=='past'?'':'<button type="button" class="btn pri" data-vadd="1"><svg class="i"><use href="#plus"/></svg>Add vacation</button>'}</div>`;return}
+  const urls={};for(const v of L)for(const f of v.files||[])urls[f.id]=await urlOf(f.id);
+  $('#vacList').innerHTML=L.map(v=>{const E=evIn(v),d=dd(v.start),c=status(v)=='past'?'':' c-amber';
+    return `<article class="vi"><div class="vdate${c}" style="${c?'':'background:var(--bg);color:var(--muted)'}"><small>${d.toLocaleString('en',{month:'short'}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="vb">
+      <div class="vtop"><b>${esc(v.t)}</b>${sBadge(v)}${hBadge(v)}</div>
+      <span class="mut">${fD(v.start)} – ${fD(v.end,1)} · ${days(v.start,v.end)} day${days(v.start,v.end)>1?'s':''} · ${esc(v.type)}</span>
+      <div class="vm"><div><span>Boarders leave</span><b>${fDT(v.leave)}</b></div><div><span>Boarders return by</span><b>${fDT(v.ret)}</b></div></div>
+      ${v.travel?`<div><span class="lbl2">Travel arrangements</span><p>${esc(v.travel)}</p></div>`:''}
+      ${v.notes?`<div><span class="lbl2">Notes for parents</span><p class="mut">${esc(v.notes)}</p></div>`:''}
+      ${E.length?`<div class="cwn ${v.hostel=='closed'?'err':'warn'}">${E.length} event${E.length>1?'s fall':' falls'} in this break: ${E.map(e=>esc(e.t)).join(', ')}.</div>`:''}
+      ${(v.files||[]).length?`<div class="vfs">${v.files.map(f=>fileChip(f,urls[f.id])).join('')}</div>`:''}
+      <div class="vacts"><button type="button" class="btn sec" data-vedit="${v.id}">Edit</button><button type="button" class="btn sec danger" data-vdel="${v.id}">Delete</button></div>
+    </div></article>`}).join('');
+}
+function dashVac(){const v=nextVac(),el=$('#dashVac');
+  if(!v){el.innerHTML=`<div class="ch"><div><h3>Next vacation</h3><p>No vacations added yet.</p></div></div><div class="qa"><button type="button" class="btn sec" data-vgo="1"><svg class="i"><use href="#plus"/></svg>Add vacation</button></div>`;return}
+  const s=status(v),n=Math.round((dd(v.start)-TODAY)/864e5);
+  el.innerHTML=`<div class="ch"><div><h3>Next vacation</h3><p>${esc(v.type)}</p></div><a class="link" href="#vacations">All vacations →</a></div>
+    <div class="vn">${esc(v.t)}</div><div class="vbig">${s=='now'?'Ongoing':n}${s=='now'?'':`<small>day${n==1?'':'s'} to go</small>`}</div>
+    <span class="mut">${fD(v.start)} – ${fD(v.end)} · ${days(v.start,v.end)} days</span><div class="vrow">${hBadge(v)}</div>
+    <small class="mut">Leave ${fDT(v.leave)} · Return by ${fDT(v.ret)}</small>`}
+
+/* ---------- add / edit form ---------- */
+let pend=[],keep=[],editId=null;
+function vform(v={},files=[]){
+  editId=v.id||null;keep=[...(v.files||[])];pend=[...files];
+  const o=x=>esc(String(v[x]||''));
+  modal(`<h3>${editId?'Edit vacation':'Add vacation'}</h3><form id="vf" class="fm" novalidate>
+   <label>Name<input name="t" required maxlength="60" placeholder="e.g. Winter vacation" value="${o('t')}"></label>
+   <div class="cf2"><label>Type<select name="type">${TYPES.map(t=>`<option${t==v.type?' selected':''}>${t}</option>`).join('')}</select></label>
+   <label>Hostel during the break<select name="hostel"><option value="closed"${v.hostel!='open'?' selected':''}>Closed: all boarders go home</option><option value="open"${v.hostel=='open'?' selected':''}>Open: boarders may stay</option></select></label></div>
+   <div class="cf2"><label>First day off<input type="date" name="start" required value="${o('start')}"></label><label>Last day off<input type="date" name="end" required value="${o('end')}"></label></div>
+   <div class="cf2"><label>Boarders leave campus<input type="datetime-local" name="leave" value="${o('leave')}"></label><label>Boarders return by<input type="datetime-local" name="ret" value="${o('ret')}"></label></div>
+   <label>Travel arrangements<textarea name="travel" maxlength="400" placeholder="Buses, escorted trains, pick-up points and times">${o('travel')}</textarea></label>
+   <label>Notes for parents<textarea name="notes" maxlength="600" placeholder="What to pack, fees, medicines, reporting instructions">${o('notes')}</textarea></label>
+   <div class="vup"><div class="vuh"><span>Attachments</span><button type="button" class="btn sec" id="vfPick"><svg class="i"><use href="#upl"/></svg>Upload files</button></div><input type="file" id="vfFile" multiple hidden accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.txt,.csv"><div class="vfs" id="vfFiles"></div></div>
+   <div id="vfw"></div>
+   <div class="acts"><button type="button" class="btn sec" data-a="close">Cancel</button><button class="btn pri" id="vfSave">Save vacation</button></div></form>`);
+  drawPend();vchk();
+}
+async function drawPend(){const el=$('#vfFiles');if(!el)return;const u={};for(const f of keep)u[f.id]=await urlOf(f.id);
+  el.innerHTML=keep.map((f,i)=>fileChip(f,u[f.id],'k'+i)).join('')+pend.map((f,i)=>fileChip({name:f.name,size:f.size,type:f.type},null,'p'+i)).join('')||'<span class="mut">No files yet. Add the holiday circular or travel plan.</span>'}
+function vchk(){const f=$('#vf');if(!f)return;const o=Object.fromEntries(new FormData(f)),w=[];
+  if(o.start&&o.end&&o.end<o.start)w.push(['err','The last day off is before the first day.']);
+  if(o.start&&o.end&&o.end>=o.start){
+    VAC.filter(v=>v.id!=editId&&v.start<=o.end&&o.start<=v.end).forEach(v=>w.push(['warn','Overlaps '+v.t+' ('+fD(v.start)+' – '+fD(v.end)+').']));
+    const E=S.ev.filter(e=>e.dt>=o.start&&e.dt<=o.end);if(E.length)w.push([o.hostel=='closed'?'err':'warn',E.length+' event'+(E.length>1?'s are':' is')+' planned in these dates: '+E.map(e=>e.t).join(', ')+(o.hostel=='closed'?'. Move them first, or keep the hostel open.':'.')]);
+    if(o.ret&&o.ret.slice(0,10)<o.end)w.push(['warn','Boarders are due back before the break ends.']);
+    if(o.leave&&o.leave.slice(0,10)>o.start)w.push(['warn','Boarders leave after the break has started.']);
+  }
+  $('#vfw').innerHTML=w.map(([l,m])=>`<div class="cwn ${l}" style="margin-bottom:6px"><b>${l=='err'?'Clash:':'Heads up:'}</b> ${esc(m)}</div>`).join('');
+  $('#vfSave').disabled=w.some(x=>x[0]=='err')}
+dlg.addEventListener('input',e=>{if(e.target.form&&e.target.form.id=='vf')vchk()});
+dlg.addEventListener('change',async e=>{if(e.target.id=='vfFile'){pend.push(...okFiles(e.target.files));e.target.value='';drawPend()}});
+dlg.addEventListener('click',e=>{if(e.target.closest('#vfPick')){$('#vfFile').click();return}
+  const r=e.target.closest('[data-vrm]');if(r){e.preventDefault();const k=r.dataset.vrm;if(k[0]=='k')keep.splice(+k.slice(1),1);else pend.splice(+k.slice(1),1);drawPend()}});
+dlg.addEventListener('submit',async e=>{if(e.target.id!='vf')return;e.preventDefault();const f=e.target,o=Object.fromEntries(new FormData(f));
+  Object.keys(o).forEach(k=>o[k]=String(o[k]).trim());
+  if(!o.t||!o.start||!o.end){toast('Add a name, a first day and a last day.');return}
+  vchk();if($('#vfSave').disabled)return;
+  const old=editId?VAC.find(v=>v.id==editId):null;
+  $('#vfSave').disabled=true;$('#vfSave').textContent='Saving…';
+  const nf=[];for(const p of pend){const id=uid();await fput(id,p);nf.push({id,name:p.name,size:p.size,type:p.type})}
+  if(old)(old.files||[]).filter(x=>!keep.some(k=>k.id==x.id)).forEach(x=>{fdel(x.id);URLS.delete(x.id)});
+  const rec={id:editId||uid(),t:o.t,type:o.type,hostel:o.hostel,start:o.start,end:o.end,leave:o.leave,ret:o.ret,travel:o.travel,notes:o.notes,files:[...keep,...nf]};
+  if(old)Object.assign(old,rec);else VAC.push(rec);
+  saveV();pend=[];dlg.close();render();renderVac();
+  toast((old?'Updated ':'Added ')+rec.t+(nf.length?' with '+nf.length+' file'+(nf.length>1?'s':''):'')+'.')});
+
+/* page actions */
+const addFrom=files=>{const ok=okFiles(files);if(ok.length)vform({},ok)};
+$('#vacAdd').onclick=()=>vform();
+$('#vacPick').onclick=e=>{e.stopPropagation();$('#vacFile').click()};
+$('#vacDrop').onclick=()=>$('#vacFile').click();
+$('#vacDrop').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();$('#vacFile').click()}};
+$('#vacFile').onchange=e=>{addFrom(e.target.files);e.target.value=''};
+['dragenter','dragover'].forEach(t=>$('#vacDrop').addEventListener(t,e=>{e.preventDefault();$('#vacDrop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>$('#vacDrop').addEventListener(t,e=>{e.preventDefault();$('#vacDrop').classList.remove('over')}));
+$('#vacDrop').addEventListener('drop',e=>addFrom(e.dataTransfer.files));
+document.addEventListener('click',e=>{
+  const c=e.target.closest('#vacF [data-vf]');if(c){VF=c.dataset.vf;renderVac();return}
+  if(e.target.closest('[data-vadd]')){vform();return}
+  if(e.target.closest('[data-vgo]')){go('vacations');setTimeout(()=>vform(),50);return}
+  const ed=e.target.closest('[data-vedit]');if(ed){const v=VAC.find(x=>x.id==ed.dataset.vedit);if(v)vform(v);return}
+  const dl=e.target.closest('[data-vdel]');if(dl){const v=VAC.find(x=>x.id==dl.dataset.vdel);if(!v||!confirm('Delete '+v.t+' and its attachments?'))return;
+    (v.files||[]).forEach(f=>{fdel(f.id);URLS.delete(f.id)});VAC=VAC.filter(x=>x!==v);saveV();render();renderVac();toast(v.t+' deleted.')}});
+
+/* ---------- calendars: shade vacation days ---------- */
+const bigCal0=bigCal;bigCal=function(){bigCal0();$$('#bc .bd[data-i]').forEach(d=>{const date=d.dataset.i,vs=VAC.filter(v=>v.start<=date&&date<=v.end);if(vs.length){d.classList.add('vac');d.title=vs.map(v=>v.t+(v.hostel=='closed'?' · hostel closed':' · hostel open')).join(' | ');const labels=vs.map(v=>`<span class="vtag" title="${esc(v.t)}">${esc(v.t)}</span>`).join('');d.querySelector('span').insertAdjacentHTML('afterend',labels)}})};
+const draw0=draw;draw=function(a){draw0(a);const y=cur.getFullYear(),m=cur.getMonth(),off=(new Date(y,m,1).getDay()+6)%7;$$('#cal .d').forEach((el,i)=>{const k=iso(new Date(y,m,1-off+i)),v=vacOn(k);if(v){el.classList.add('v');el.title=v.t}})};
+const render0=render;render=function(){render0();dashVac();boardUI()};
+
+/* ---------- boarding-aware clash checks ---------- */
+const conf0=conflicts;conflicts=function(o){
+  let r=conf0(o).filter(c=>!/Sunday/.test(c.m));if(!o.dt)return r;
+  const v=vacOn(o.dt);
+  if(v&&v.hostel=='closed')r=r.filter(c=>!/lesson|teaching|school hours/i.test(c.m));
+  if(v)r.unshift(v.hostel=='closed'?{l:'err',m:'The school is closed for '+v.t+' ('+fD(v.start)+' – '+fD(v.end)+'), and boarders are away.'}:{l:'warn',m:'That date falls in '+v.t+'. The hostel stays open, so only boarders who stay will be on campus.'});
+  if(o.tm){const[h,mm]=h24(o.tm),t=h*60+mm,p1=mins(SD.prep1),p2=mins(SD.prep2),lo=mins(SD.lights);
+    if(p1!=null&&p2!=null&&t>=p1&&t<p2)r.push({l:'warn',m:'That time is during evening prep ('+fmtT(SD.prep1)+' – '+fmtT(SD.prep2)+') for boarders.'});
+    if(lo!=null&&t>=lo)r.push({l:'warn',m:'That is after lights out ('+fmtT(SD.lights)+') in the hostels.'});}
+  if(SD.visit&&/Sunday/.test(SD.visit)){const d=dd(o.dt);if(d.getDay()==0){const w=Math.ceil(d.getDate()/7),last=d.getDate()+7>new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    if(SD.visit=='Every Sunday'||(SD.visit.startsWith('First')&&w==1)||(SD.visit.startsWith('Second')&&w==2)||(SD.visit.startsWith('Last')&&last))r.push({l:'warn',m:'That Sunday is a parents’ visiting day, so families will be on campus.'})}}
+  return r};
+
+/* ---------- assistant: vacation questions ---------- */
+const ask0=ask;ask=function(q){
+  if(!/vacation|holiday|break|exeat|go home|home time|term end/i.test(q))return ask0(q);
+  say('u',q);const v=nextVac();
+  const r=v?(status(v)=='now'?v.t+' is on now, until '+fD(v.end)+'.':'The next break is '+v.t+', '+fD(v.start)+' – '+fD(v.end)+' ('+days(v.start,v.end)+' days).')+(v.hostel=='closed'?' The hostel is closed, so all boarders go home.':' The hostel stays open for boarders who stay.')+(v.leave?' Boarders leave '+fDT(v.leave)+'.':'')+(v.ret?' They return by '+fDT(v.ret)+'.':''):'No vacations have been added yet. Add them on the Vacations & Holidays page.';
+  setTimeout(()=>say('b',r),450)};
+
+/* ---------- start ---------- */
+addEventListener('hashchange',()=>{if(location.hash=='#vacations')renderVac()});
+addEventListener('storage',e=>{if(e.key==VK){try{VAC=JSON.parse(e.newValue||'[]')}catch(x){}render();renderVac()}});
+render();renderVac();boardUI();if(location.hash=='#vacations')renderVac();
+})();
+</script>
+
+
+<script>
+/* Venue management: add/delete venues and keep changes in this browser. */
+(function(){
+  const STORE='ssep-managed-venues-v1';
+  try {
+    const saved=JSON.parse(localStorage.getItem(STORE)||'null');
+    if(Array.isArray(saved) && saved.length){
+      V.splice(0,V.length,...saved);
+    } else {
+      localStorage.setItem(STORE,JSON.stringify(V));
+    }
+  } catch(err) {}
+  const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify(V));}catch(err){toast('Could not save venue changes in this browser.');}};
+  const originalVenues=venues;
+  venues=function(){
+    originalVenues();
+    const cards=$$('#vl article');
+    cards.forEach((card,i)=>{
+      const v=V[i];
+      if(!v)return;
+      const actions=card.querySelector('.venue-actions');
+      if(actions)return;
+      const wrap=document.createElement('div');
+      wrap.className='venue-actions';
+      wrap.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';
+      const book=card.querySelector('[data-a="book"]');
+      if(book)wrap.appendChild(book);
+      const del=document.createElement('button');
+      del.type='button';del.className='btn sec';del.textContent='Delete venue';
+      del.dataset.deleteVenue=v.n;
+      wrap.appendChild(del);
+      card.appendChild(wrap);
+    });
+  };
+  const addBtn=$('#addVenueBtn');
+  if(addBtn)addBtn.addEventListener('click',()=>{
+    modal(`<h3>Add a venue</h3><form id="venueForm" class="fm">
+      <label>Venue name<input name="name" maxlength="60" required placeholder="e.g. Science Lab"></label>
+      <label>Capacity<input name="capacity" type="number" min="1" max="100000" required placeholder="Maximum number of people"></label>
+      <div class="acts"><button type="button" class="btn sec" data-a="close">Cancel</button><button class="btn pri">Add venue</button></div>
+    </form>`);
+  });
+  document.addEventListener('click',e=>{
+    const del=e.target.closest('[data-delete-venue]');
+    if(!del)return;
+    const name=del.dataset.deleteVenue;
+    const bookings=S.ev.filter(ev=>ev.v===name);
+    if(bookings.length){
+      toast('Cannot delete: '+name+' is assigned to '+bookings.length+' event(s). Reassign those events first.');
+      return;
+    }
+    if(!confirm('Delete venue "'+name+'"?'))return;
+    const i=V.findIndex(v=>v.n===name);
+    if(i>=0){V.splice(i,1);persist();render();toast(name+' deleted.');}
+  });
+  document.addEventListener('submit',e=>{
+    if(e.target.id!=='venueForm')return;
+    e.preventDefault();
+    const fd=new FormData(e.target),name=String(fd.get('name')||'').trim(),capacity=Number(fd.get('capacity'));
+    if(!name||!Number.isInteger(capacity)||capacity<1){toast('Enter a valid venue name and capacity.');return;}
+    if(V.some(v=>v.n.toLowerCase()===name.toLowerCase())){toast('A venue with that name already exists.');return;}
+    V.push({n:name,cap:capacity});persist();dlg.close();render();toast(name+' added.');
+  });
+  venues();
+})();
+</script>
+
+</body>
+</html>
