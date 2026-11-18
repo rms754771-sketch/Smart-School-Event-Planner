@@ -1,16 +1,47 @@
+
 import os
+from pathlib import Path
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
-from pathlib import Path
-# Default to the school database that sits next to this file, no matter which folder the server is started from.
-# (A relative "./school_events.db" would silently create/open a different, empty file when the cwd differs.)
+
 _DEFAULT_DB_FILE = Path(__file__).resolve().parent / "school_events.db"
+
 DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{_DEFAULT_DB_FILE.as_posix()}"
-connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
+# Render may provide postgres:// or postgresql:// URLs.
+# Use the psycopg 3 driver installed in requirements.txt.
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgres://", "postgresql+psycopg://", 1
+    )
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql://", "postgresql+psycopg://", 1
+    )
+
+connect_args = (
+    {"check_same_thread": False}
+    if DATABASE_URL.startswith("sqlite")
+    else {}
+)
+
 engine = create_engine(DATABASE_URL, connect_args=connect_args)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-class Base(DeclarativeBase): pass
+
+SessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False
+)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
 def get_db():
     db = SessionLocal()
-    try: yield db
-    finally: db.close()
+    try:
+        yield db
+    finally:
+        db.close()
