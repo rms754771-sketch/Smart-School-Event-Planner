@@ -101,9 +101,9 @@ def startup_self_check():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
     startup_self_check()
     yield
-
 
 app = FastAPI(title="Smart School Event Planner", version="0.1.0", lifespan=lifespan)
 
